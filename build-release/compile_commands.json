@@ -1,6 +1,21 @@
 [
 {
   "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
+  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/zeroflow_ipc.dir/src/ipc/shm_arena.cpp.o -c /home/cat/projects/ZeroFlow-Edge/src/ipc/shm_arena.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/src/ipc/shm_arena.cpp"
+},
+{
+  "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
+  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/zeroflow_ipc.dir/src/ipc/uds_channel.cpp.o -c /home/cat/projects/ZeroFlow-Edge/src/ipc/uds_channel.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/src/ipc/uds_channel.cpp"
+},
+{
+  "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
+  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/zeroflow_ipc.dir/src/ipc/tcp_transport.cpp.o -c /home/cat/projects/ZeroFlow-Edge/src/ipc/tcp_transport.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/src/ipc/tcp_transport.cpp"
+},
+{
+  "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
   "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/zeroflow_core.dir/src/core/pipeline_config.cpp.o -c /home/cat/projects/ZeroFlow-Edge/src/core/pipeline_config.cpp",
   "file": "/home/cat/projects/ZeroFlow-Edge/src/core/pipeline_config.cpp"
 },
@@ -11,13 +26,43 @@
 },
 {
   "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
-  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/zeroflow_ipc.dir/src/ipc/shm_arena.cpp.o -c /home/cat/projects/ZeroFlow-Edge/src/ipc/shm_arena.cpp",
-  "file": "/home/cat/projects/ZeroFlow-Edge/src/ipc/shm_arena.cpp"
+  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/zeroflow_core.dir/src/core/operator_node.cpp.o -c /home/cat/projects/ZeroFlow-Edge/src/core/operator_node.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/src/core/operator_node.cpp"
+},
+{
+  "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
+  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/zeroflow_core.dir/src/core/node_cli.cpp.o -c /home/cat/projects/ZeroFlow-Edge/src/core/node_cli.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/src/core/node_cli.cpp"
+},
+{
+  "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
+  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/zeroflow_core.dir/src/core/coordinator.cpp.o -c /home/cat/projects/ZeroFlow-Edge/src/core/coordinator.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/src/core/coordinator.cpp"
 },
 {
   "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
   "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/zf_dag_check.dir/src/core/zf_dag_check_main.cpp.o -c /home/cat/projects/ZeroFlow-Edge/src/core/zf_dag_check_main.cpp",
   "file": "/home/cat/projects/ZeroFlow-Edge/src/core/zf_dag_check_main.cpp"
+},
+{
+  "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
+  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/zf_coordinator.dir/src/core/zf_coordinator_main.cpp.o -c /home/cat/projects/ZeroFlow-Edge/src/core/zf_coordinator_main.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/src/core/zf_coordinator_main.cpp"
+},
+{
+  "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
+  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/zf_dummy_source.dir/src/nodes/zf_dummy_source_main.cpp.o -c /home/cat/projects/ZeroFlow-Edge/src/nodes/zf_dummy_source_main.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/src/nodes/zf_dummy_source_main.cpp"
+},
+{
+  "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
+  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/zf_dummy_transform.dir/src/nodes/zf_dummy_transform_main.cpp.o -c /home/cat/projects/ZeroFlow-Edge/src/nodes/zf_dummy_transform_main.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/src/nodes/zf_dummy_transform_main.cpp"
+},
+{
+  "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
+  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/zf_dummy_sink.dir/src/nodes/zf_dummy_sink_main.cpp.o -c /home/cat/projects/ZeroFlow-Edge/src/nodes/zf_dummy_sink_main.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/src/nodes/zf_dummy_sink_main.cpp"
 },
 {
   "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
@@ -36,7 +81,27 @@
 },
 {
   "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
+  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -DGTEST_HAS_PTHREAD=1 -std=c++17 -o CMakeFiles/test_uds_node.dir/tests/unit/test_uds_node.cpp.o -c /home/cat/projects/ZeroFlow-Edge/tests/unit/test_uds_node.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/tests/unit/test_uds_node.cpp"
+},
+{
+  "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
+  "command": "/usr/bin/c++ -DZEROFLOW_BIN_DIR=\\\"/home/cat/projects/ZeroFlow-Edge/build-release\\\" -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -DGTEST_HAS_PTHREAD=1 -std=c++17 -o CMakeFiles/test_coordinator_e2e.dir/tests/unit/test_coordinator_e2e.cpp.o -c /home/cat/projects/ZeroFlow-Edge/tests/unit/test_coordinator_e2e.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/tests/unit/test_coordinator_e2e.cpp"
+},
+{
+  "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
+  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -DGTEST_HAS_PTHREAD=1 -std=c++17 -o CMakeFiles/test_tcp_transport.dir/tests/unit/test_tcp_transport.cpp.o -c /home/cat/projects/ZeroFlow-Edge/tests/unit/test_tcp_transport.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/tests/unit/test_tcp_transport.cpp"
+},
+{
+  "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
   "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/bench_shm_pool_stress.dir/tests/benchmark/bench_shm_pool_stress.cpp.o -c /home/cat/projects/ZeroFlow-Edge/tests/benchmark/bench_shm_pool_stress.cpp",
   "file": "/home/cat/projects/ZeroFlow-Edge/tests/benchmark/bench_shm_pool_stress.cpp"
+},
+{
+  "directory": "/home/cat/projects/ZeroFlow-Edge/build-release",
+  "command": "/usr/bin/c++ -I/home/cat/projects/ZeroFlow-Edge/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17 -o CMakeFiles/bench_shm_vs_tcp.dir/tests/benchmark/bench_shm_vs_tcp.cpp.o -c /home/cat/projects/ZeroFlow-Edge/tests/benchmark/bench_shm_vs_tcp.cpp",
+  "file": "/home/cat/projects/ZeroFlow-Edge/tests/benchmark/bench_shm_vs_tcp.cpp"
 }
 ]

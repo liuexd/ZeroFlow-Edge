@@ -13,6 +13,11 @@ enum class RestartPolicy {
     kNever,
 };
 
+enum class TransportBackend {
+    kShm,
+    kTcp,
+};
+
 struct ShmPoolSpec {
     std::string pool_name{"zeroflow_pool"};
     uint32_t slot_count{16};
@@ -38,6 +43,7 @@ struct NodeSpec {
 
 struct PipelineConfig {
     std::string pipeline_name{"default_pipeline"};
+    TransportBackend transport{TransportBackend::kShm};
     ShmPoolSpec shm_pool;
     std::vector<NodeSpec> nodes;
 };

@@ -1,0 +1,18 @@
+pipeline_name: bench_1080p30_tcp
+transport: tcp
+
+shm_pool:
+  pool_name: zeroflow_bench_1080p
+  slot_count: 16
+  slot_size_mb: 8
+
+nodes:
+  - id: capture
+    executable: ./build-release/bench_shm_vs_tcp
+    outputs: [raw_frame]
+  - id: infer
+    executable: ./build-release/bench_shm_vs_tcp
+    inputs: {in_frame: capture/raw_frame}
+  - id: record
+    executable: ./build-release/bench_shm_vs_tcp
+    inputs: {in_frame: capture/raw_frame}

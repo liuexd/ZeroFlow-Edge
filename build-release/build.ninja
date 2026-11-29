@@ -41,50 +41,6 @@ include CMakeFiles/rules.ninja
 
 cmake_ninja_workdir = /home/cat/projects/ZeroFlow-Edge/build-release/
 # =============================================================================
-# Object build statements for STATIC_LIBRARY target zeroflow_core
-
-
-#############################################
-# Order-only phony target for zeroflow_core
-
-build cmake_object_order_depends_target_zeroflow_core: phony || CMakeFiles/zeroflow_core.dir
-
-build CMakeFiles/zeroflow_core.dir/src/core/pipeline_config.cpp.o: CXX_COMPILER__zeroflow_core_Release /home/cat/projects/ZeroFlow-Edge/src/core/pipeline_config.cpp || cmake_object_order_depends_target_zeroflow_core
-  DEP_FILE = CMakeFiles/zeroflow_core.dir/src/core/pipeline_config.cpp.o.d
-  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
-  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
-  OBJECT_DIR = CMakeFiles/zeroflow_core.dir
-  OBJECT_FILE_DIR = CMakeFiles/zeroflow_core.dir/src/core
-  TARGET_COMPILE_PDB = CMakeFiles/zeroflow_core.dir/zeroflow_core.pdb
-  TARGET_PDB = libzeroflow_core.pdb
-
-build CMakeFiles/zeroflow_core.dir/src/core/dag_validator.cpp.o: CXX_COMPILER__zeroflow_core_Release /home/cat/projects/ZeroFlow-Edge/src/core/dag_validator.cpp || cmake_object_order_depends_target_zeroflow_core
-  DEP_FILE = CMakeFiles/zeroflow_core.dir/src/core/dag_validator.cpp.o.d
-  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
-  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
-  OBJECT_DIR = CMakeFiles/zeroflow_core.dir
-  OBJECT_FILE_DIR = CMakeFiles/zeroflow_core.dir/src/core
-  TARGET_COMPILE_PDB = CMakeFiles/zeroflow_core.dir/zeroflow_core.pdb
-  TARGET_PDB = libzeroflow_core.pdb
-
-
-# =============================================================================
-# Link build statements for STATIC_LIBRARY target zeroflow_core
-
-
-#############################################
-# Link the static library libzeroflow_core.a
-
-build libzeroflow_core.a: CXX_STATIC_LIBRARY_LINKER__zeroflow_core_Release CMakeFiles/zeroflow_core.dir/src/core/pipeline_config.cpp.o CMakeFiles/zeroflow_core.dir/src/core/dag_validator.cpp.o || /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0
-  LANGUAGE_COMPILE_FLAGS = -O3 -DNDEBUG
-  OBJECT_DIR = CMakeFiles/zeroflow_core.dir
-  POST_BUILD = :
-  PRE_LINK = :
-  TARGET_COMPILE_PDB = CMakeFiles/zeroflow_core.dir/zeroflow_core.pdb
-  TARGET_FILE = libzeroflow_core.a
-  TARGET_PDB = libzeroflow_core.pdb
-
-# =============================================================================
 # Object build statements for STATIC_LIBRARY target zeroflow_ipc
 
 
@@ -99,8 +55,20 @@ build CMakeFiles/zeroflow_ipc.dir/src/ipc/shm_arena.cpp.o: CXX_COMPILER__zeroflo
   INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
   OBJECT_DIR = CMakeFiles/zeroflow_ipc.dir
   OBJECT_FILE_DIR = CMakeFiles/zeroflow_ipc.dir/src/ipc
-  TARGET_COMPILE_PDB = CMakeFiles/zeroflow_ipc.dir/zeroflow_ipc.pdb
-  TARGET_PDB = libzeroflow_ipc.pdb
+
+build CMakeFiles/zeroflow_ipc.dir/src/ipc/uds_channel.cpp.o: CXX_COMPILER__zeroflow_ipc_Release /home/cat/projects/ZeroFlow-Edge/src/ipc/uds_channel.cpp || cmake_object_order_depends_target_zeroflow_ipc
+  DEP_FILE = CMakeFiles/zeroflow_ipc.dir/src/ipc/uds_channel.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/zeroflow_ipc.dir
+  OBJECT_FILE_DIR = CMakeFiles/zeroflow_ipc.dir/src/ipc
+
+build CMakeFiles/zeroflow_ipc.dir/src/ipc/tcp_transport.cpp.o: CXX_COMPILER__zeroflow_ipc_Release /home/cat/projects/ZeroFlow-Edge/src/ipc/tcp_transport.cpp || cmake_object_order_depends_target_zeroflow_ipc
+  DEP_FILE = CMakeFiles/zeroflow_ipc.dir/src/ipc/tcp_transport.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/zeroflow_ipc.dir
+  OBJECT_FILE_DIR = CMakeFiles/zeroflow_ipc.dir/src/ipc
 
 
 # =============================================================================
@@ -110,14 +78,73 @@ build CMakeFiles/zeroflow_ipc.dir/src/ipc/shm_arena.cpp.o: CXX_COMPILER__zeroflo
 #############################################
 # Link the static library libzeroflow_ipc.a
 
-build libzeroflow_ipc.a: CXX_STATIC_LIBRARY_LINKER__zeroflow_ipc_Release CMakeFiles/zeroflow_ipc.dir/src/ipc/shm_arena.cpp.o
+build libzeroflow_ipc.a: CXX_STATIC_LIBRARY_LINKER__zeroflow_ipc_Release CMakeFiles/zeroflow_ipc.dir/src/ipc/shm_arena.cpp.o CMakeFiles/zeroflow_ipc.dir/src/ipc/uds_channel.cpp.o CMakeFiles/zeroflow_ipc.dir/src/ipc/tcp_transport.cpp.o
   LANGUAGE_COMPILE_FLAGS = -O3 -DNDEBUG
   OBJECT_DIR = CMakeFiles/zeroflow_ipc.dir
   POST_BUILD = :
   PRE_LINK = :
-  TARGET_COMPILE_PDB = CMakeFiles/zeroflow_ipc.dir/zeroflow_ipc.pdb
   TARGET_FILE = libzeroflow_ipc.a
-  TARGET_PDB = libzeroflow_ipc.pdb
+  TARGET_PDB = zeroflow_ipc.a.dbg
+
+# =============================================================================
+# Object build statements for STATIC_LIBRARY target zeroflow_core
+
+
+#############################################
+# Order-only phony target for zeroflow_core
+
+build cmake_object_order_depends_target_zeroflow_core: phony || cmake_object_order_depends_target_zeroflow_ipc
+
+build CMakeFiles/zeroflow_core.dir/src/core/pipeline_config.cpp.o: CXX_COMPILER__zeroflow_core_Release /home/cat/projects/ZeroFlow-Edge/src/core/pipeline_config.cpp || cmake_object_order_depends_target_zeroflow_core
+  DEP_FILE = CMakeFiles/zeroflow_core.dir/src/core/pipeline_config.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/zeroflow_core.dir
+  OBJECT_FILE_DIR = CMakeFiles/zeroflow_core.dir/src/core
+
+build CMakeFiles/zeroflow_core.dir/src/core/dag_validator.cpp.o: CXX_COMPILER__zeroflow_core_Release /home/cat/projects/ZeroFlow-Edge/src/core/dag_validator.cpp || cmake_object_order_depends_target_zeroflow_core
+  DEP_FILE = CMakeFiles/zeroflow_core.dir/src/core/dag_validator.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/zeroflow_core.dir
+  OBJECT_FILE_DIR = CMakeFiles/zeroflow_core.dir/src/core
+
+build CMakeFiles/zeroflow_core.dir/src/core/operator_node.cpp.o: CXX_COMPILER__zeroflow_core_Release /home/cat/projects/ZeroFlow-Edge/src/core/operator_node.cpp || cmake_object_order_depends_target_zeroflow_core
+  DEP_FILE = CMakeFiles/zeroflow_core.dir/src/core/operator_node.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/zeroflow_core.dir
+  OBJECT_FILE_DIR = CMakeFiles/zeroflow_core.dir/src/core
+
+build CMakeFiles/zeroflow_core.dir/src/core/node_cli.cpp.o: CXX_COMPILER__zeroflow_core_Release /home/cat/projects/ZeroFlow-Edge/src/core/node_cli.cpp || cmake_object_order_depends_target_zeroflow_core
+  DEP_FILE = CMakeFiles/zeroflow_core.dir/src/core/node_cli.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/zeroflow_core.dir
+  OBJECT_FILE_DIR = CMakeFiles/zeroflow_core.dir/src/core
+
+build CMakeFiles/zeroflow_core.dir/src/core/coordinator.cpp.o: CXX_COMPILER__zeroflow_core_Release /home/cat/projects/ZeroFlow-Edge/src/core/coordinator.cpp || cmake_object_order_depends_target_zeroflow_core
+  DEP_FILE = CMakeFiles/zeroflow_core.dir/src/core/coordinator.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/zeroflow_core.dir
+  OBJECT_FILE_DIR = CMakeFiles/zeroflow_core.dir/src/core
+
+
+# =============================================================================
+# Link build statements for STATIC_LIBRARY target zeroflow_core
+
+
+#############################################
+# Link the static library libzeroflow_core.a
+
+build libzeroflow_core.a: CXX_STATIC_LIBRARY_LINKER__zeroflow_core_Release CMakeFiles/zeroflow_core.dir/src/core/pipeline_config.cpp.o CMakeFiles/zeroflow_core.dir/src/core/dag_validator.cpp.o CMakeFiles/zeroflow_core.dir/src/core/operator_node.cpp.o CMakeFiles/zeroflow_core.dir/src/core/node_cli.cpp.o CMakeFiles/zeroflow_core.dir/src/core/coordinator.cpp.o || libzeroflow_ipc.a /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0
+  LANGUAGE_COMPILE_FLAGS = -O3 -DNDEBUG
+  OBJECT_DIR = CMakeFiles/zeroflow_core.dir
+  POST_BUILD = :
+  PRE_LINK = :
+  TARGET_FILE = libzeroflow_core.a
+  TARGET_PDB = zeroflow_core.a.dbg
 
 # =============================================================================
 # Object build statements for EXECUTABLE target zf_dag_check
@@ -126,7 +153,7 @@ build libzeroflow_ipc.a: CXX_STATIC_LIBRARY_LINKER__zeroflow_ipc_Release CMakeFi
 #############################################
 # Order-only phony target for zf_dag_check
 
-build cmake_object_order_depends_target_zf_dag_check: phony || cmake_object_order_depends_target_zeroflow_core
+build cmake_object_order_depends_target_zf_dag_check: phony || cmake_object_order_depends_target_zeroflow_core cmake_object_order_depends_target_zeroflow_ipc
 
 build CMakeFiles/zf_dag_check.dir/src/core/zf_dag_check_main.cpp.o: CXX_COMPILER__zf_dag_check_Release /home/cat/projects/ZeroFlow-Edge/src/core/zf_dag_check_main.cpp || cmake_object_order_depends_target_zf_dag_check
   DEP_FILE = CMakeFiles/zf_dag_check.dir/src/core/zf_dag_check_main.cpp.o.d
@@ -134,8 +161,6 @@ build CMakeFiles/zf_dag_check.dir/src/core/zf_dag_check_main.cpp.o: CXX_COMPILER
   INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
   OBJECT_DIR = CMakeFiles/zf_dag_check.dir
   OBJECT_FILE_DIR = CMakeFiles/zf_dag_check.dir/src/core
-  TARGET_COMPILE_PDB = CMakeFiles/zf_dag_check.dir/
-  TARGET_PDB = zf_dag_check.pdb
 
 
 # =============================================================================
@@ -145,15 +170,146 @@ build CMakeFiles/zf_dag_check.dir/src/core/zf_dag_check_main.cpp.o: CXX_COMPILER
 #############################################
 # Link the executable zf_dag_check
 
-build zf_dag_check: CXX_EXECUTABLE_LINKER__zf_dag_check_Release CMakeFiles/zf_dag_check.dir/src/core/zf_dag_check_main.cpp.o | libzeroflow_core.a /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0 || libzeroflow_core.a
+build zf_dag_check: CXX_EXECUTABLE_LINKER__zf_dag_check_Release CMakeFiles/zf_dag_check.dir/src/core/zf_dag_check_main.cpp.o | libzeroflow_core.a libzeroflow_ipc.a /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0 || libzeroflow_core.a libzeroflow_ipc.a
   FLAGS = -O3 -DNDEBUG
-  LINK_LIBRARIES = libzeroflow_core.a  -lrt  /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0
+  LINK_LIBRARIES = libzeroflow_core.a  libzeroflow_ipc.a  -lrt  /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0
   OBJECT_DIR = CMakeFiles/zf_dag_check.dir
   POST_BUILD = :
   PRE_LINK = :
-  TARGET_COMPILE_PDB = CMakeFiles/zf_dag_check.dir/
   TARGET_FILE = zf_dag_check
-  TARGET_PDB = zf_dag_check.pdb
+  TARGET_PDB = zf_dag_check.dbg
+
+# =============================================================================
+# Object build statements for EXECUTABLE target zf_coordinator
+
+
+#############################################
+# Order-only phony target for zf_coordinator
+
+build cmake_object_order_depends_target_zf_coordinator: phony || cmake_object_order_depends_target_zeroflow_core cmake_object_order_depends_target_zeroflow_ipc
+
+build CMakeFiles/zf_coordinator.dir/src/core/zf_coordinator_main.cpp.o: CXX_COMPILER__zf_coordinator_Release /home/cat/projects/ZeroFlow-Edge/src/core/zf_coordinator_main.cpp || cmake_object_order_depends_target_zf_coordinator
+  DEP_FILE = CMakeFiles/zf_coordinator.dir/src/core/zf_coordinator_main.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/zf_coordinator.dir
+  OBJECT_FILE_DIR = CMakeFiles/zf_coordinator.dir/src/core
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target zf_coordinator
+
+
+#############################################
+# Link the executable zf_coordinator
+
+build zf_coordinator: CXX_EXECUTABLE_LINKER__zf_coordinator_Release CMakeFiles/zf_coordinator.dir/src/core/zf_coordinator_main.cpp.o | libzeroflow_core.a libzeroflow_ipc.a /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0 || libzeroflow_core.a libzeroflow_ipc.a
+  FLAGS = -O3 -DNDEBUG
+  LINK_LIBRARIES = libzeroflow_core.a  libzeroflow_ipc.a  -lrt  /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0
+  OBJECT_DIR = CMakeFiles/zf_coordinator.dir
+  POST_BUILD = :
+  PRE_LINK = :
+  TARGET_FILE = zf_coordinator
+  TARGET_PDB = zf_coordinator.dbg
+
+# =============================================================================
+# Object build statements for EXECUTABLE target zf_dummy_source
+
+
+#############################################
+# Order-only phony target for zf_dummy_source
+
+build cmake_object_order_depends_target_zf_dummy_source: phony || cmake_object_order_depends_target_zeroflow_core cmake_object_order_depends_target_zeroflow_ipc
+
+build CMakeFiles/zf_dummy_source.dir/src/nodes/zf_dummy_source_main.cpp.o: CXX_COMPILER__zf_dummy_source_Release /home/cat/projects/ZeroFlow-Edge/src/nodes/zf_dummy_source_main.cpp || cmake_object_order_depends_target_zf_dummy_source
+  DEP_FILE = CMakeFiles/zf_dummy_source.dir/src/nodes/zf_dummy_source_main.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/zf_dummy_source.dir
+  OBJECT_FILE_DIR = CMakeFiles/zf_dummy_source.dir/src/nodes
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target zf_dummy_source
+
+
+#############################################
+# Link the executable zf_dummy_source
+
+build zf_dummy_source: CXX_EXECUTABLE_LINKER__zf_dummy_source_Release CMakeFiles/zf_dummy_source.dir/src/nodes/zf_dummy_source_main.cpp.o | libzeroflow_core.a libzeroflow_ipc.a /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0 || libzeroflow_core.a libzeroflow_ipc.a
+  FLAGS = -O3 -DNDEBUG
+  LINK_LIBRARIES = libzeroflow_core.a  libzeroflow_ipc.a  -lrt  /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0
+  OBJECT_DIR = CMakeFiles/zf_dummy_source.dir
+  POST_BUILD = :
+  PRE_LINK = :
+  TARGET_FILE = zf_dummy_source
+  TARGET_PDB = zf_dummy_source.dbg
+
+# =============================================================================
+# Object build statements for EXECUTABLE target zf_dummy_transform
+
+
+#############################################
+# Order-only phony target for zf_dummy_transform
+
+build cmake_object_order_depends_target_zf_dummy_transform: phony || cmake_object_order_depends_target_zeroflow_core cmake_object_order_depends_target_zeroflow_ipc
+
+build CMakeFiles/zf_dummy_transform.dir/src/nodes/zf_dummy_transform_main.cpp.o: CXX_COMPILER__zf_dummy_transform_Release /home/cat/projects/ZeroFlow-Edge/src/nodes/zf_dummy_transform_main.cpp || cmake_object_order_depends_target_zf_dummy_transform
+  DEP_FILE = CMakeFiles/zf_dummy_transform.dir/src/nodes/zf_dummy_transform_main.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/zf_dummy_transform.dir
+  OBJECT_FILE_DIR = CMakeFiles/zf_dummy_transform.dir/src/nodes
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target zf_dummy_transform
+
+
+#############################################
+# Link the executable zf_dummy_transform
+
+build zf_dummy_transform: CXX_EXECUTABLE_LINKER__zf_dummy_transform_Release CMakeFiles/zf_dummy_transform.dir/src/nodes/zf_dummy_transform_main.cpp.o | libzeroflow_core.a libzeroflow_ipc.a /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0 || libzeroflow_core.a libzeroflow_ipc.a
+  FLAGS = -O3 -DNDEBUG
+  LINK_LIBRARIES = libzeroflow_core.a  libzeroflow_ipc.a  -lrt  /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0
+  OBJECT_DIR = CMakeFiles/zf_dummy_transform.dir
+  POST_BUILD = :
+  PRE_LINK = :
+  TARGET_FILE = zf_dummy_transform
+  TARGET_PDB = zf_dummy_transform.dbg
+
+# =============================================================================
+# Object build statements for EXECUTABLE target zf_dummy_sink
+
+
+#############################################
+# Order-only phony target for zf_dummy_sink
+
+build cmake_object_order_depends_target_zf_dummy_sink: phony || cmake_object_order_depends_target_zeroflow_core cmake_object_order_depends_target_zeroflow_ipc
+
+build CMakeFiles/zf_dummy_sink.dir/src/nodes/zf_dummy_sink_main.cpp.o: CXX_COMPILER__zf_dummy_sink_Release /home/cat/projects/ZeroFlow-Edge/src/nodes/zf_dummy_sink_main.cpp || cmake_object_order_depends_target_zf_dummy_sink
+  DEP_FILE = CMakeFiles/zf_dummy_sink.dir/src/nodes/zf_dummy_sink_main.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/zf_dummy_sink.dir
+  OBJECT_FILE_DIR = CMakeFiles/zf_dummy_sink.dir/src/nodes
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target zf_dummy_sink
+
+
+#############################################
+# Link the executable zf_dummy_sink
+
+build zf_dummy_sink: CXX_EXECUTABLE_LINKER__zf_dummy_sink_Release CMakeFiles/zf_dummy_sink.dir/src/nodes/zf_dummy_sink_main.cpp.o | libzeroflow_core.a libzeroflow_ipc.a /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0 || libzeroflow_core.a libzeroflow_ipc.a
+  FLAGS = -O3 -DNDEBUG
+  LINK_LIBRARIES = libzeroflow_core.a  libzeroflow_ipc.a  -lrt  /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0
+  OBJECT_DIR = CMakeFiles/zf_dummy_sink.dir
+  POST_BUILD = :
+  PRE_LINK = :
+  TARGET_FILE = zf_dummy_sink
+  TARGET_PDB = zf_dummy_sink.dbg
 
 # =============================================================================
 # Object build statements for EXECUTABLE target test_day1_contracts
@@ -170,8 +326,6 @@ build CMakeFiles/test_day1_contracts.dir/tests/unit/test_day1_contracts.cpp.o: C
   INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
   OBJECT_DIR = CMakeFiles/test_day1_contracts.dir
   OBJECT_FILE_DIR = CMakeFiles/test_day1_contracts.dir/tests/unit
-  TARGET_COMPILE_PDB = CMakeFiles/test_day1_contracts.dir/
-  TARGET_PDB = test_day1_contracts.pdb
 
 
 # =============================================================================
@@ -187,9 +341,8 @@ build test_day1_contracts: CXX_EXECUTABLE_LINKER__test_day1_contracts_Release CM
   OBJECT_DIR = CMakeFiles/test_day1_contracts.dir
   POST_BUILD = :
   PRE_LINK = :
-  TARGET_COMPILE_PDB = CMakeFiles/test_day1_contracts.dir/
   TARGET_FILE = test_day1_contracts
-  TARGET_PDB = test_day1_contracts.pdb
+  TARGET_PDB = test_day1_contracts.dbg
 
 # =============================================================================
 # Object build statements for EXECUTABLE target test_dag_parser
@@ -198,7 +351,7 @@ build test_day1_contracts: CXX_EXECUTABLE_LINKER__test_day1_contracts_Release CM
 #############################################
 # Order-only phony target for test_dag_parser
 
-build cmake_object_order_depends_target_test_dag_parser: phony || cmake_object_order_depends_target_zeroflow_core
+build cmake_object_order_depends_target_test_dag_parser: phony || cmake_object_order_depends_target_zeroflow_core cmake_object_order_depends_target_zeroflow_ipc
 
 build CMakeFiles/test_dag_parser.dir/tests/unit/test_dag_parser.cpp.o: CXX_COMPILER__test_dag_parser_Release /home/cat/projects/ZeroFlow-Edge/tests/unit/test_dag_parser.cpp || cmake_object_order_depends_target_test_dag_parser
   DEP_FILE = CMakeFiles/test_dag_parser.dir/tests/unit/test_dag_parser.cpp.o.d
@@ -206,8 +359,6 @@ build CMakeFiles/test_dag_parser.dir/tests/unit/test_dag_parser.cpp.o: CXX_COMPI
   INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
   OBJECT_DIR = CMakeFiles/test_dag_parser.dir
   OBJECT_FILE_DIR = CMakeFiles/test_dag_parser.dir/tests/unit
-  TARGET_COMPILE_PDB = CMakeFiles/test_dag_parser.dir/
-  TARGET_PDB = test_dag_parser.pdb
 
 
 # =============================================================================
@@ -217,15 +368,14 @@ build CMakeFiles/test_dag_parser.dir/tests/unit/test_dag_parser.cpp.o: CXX_COMPI
 #############################################
 # Link the executable test_dag_parser
 
-build test_dag_parser: CXX_EXECUTABLE_LINKER__test_dag_parser_Release CMakeFiles/test_dag_parser.dir/tests/unit/test_dag_parser.cpp.o | libzeroflow_core.a /usr/lib/aarch64-linux-gnu/libgtest_main.a /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0 /usr/lib/aarch64-linux-gnu/libgtest.a || libzeroflow_core.a
+build test_dag_parser: CXX_EXECUTABLE_LINKER__test_dag_parser_Release CMakeFiles/test_dag_parser.dir/tests/unit/test_dag_parser.cpp.o | libzeroflow_core.a /usr/lib/aarch64-linux-gnu/libgtest_main.a libzeroflow_ipc.a /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0 /usr/lib/aarch64-linux-gnu/libgtest.a || libzeroflow_core.a libzeroflow_ipc.a
   FLAGS = -O3 -DNDEBUG
-  LINK_LIBRARIES = libzeroflow_core.a  /usr/lib/aarch64-linux-gnu/libgtest_main.a  -lrt  /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0  /usr/lib/aarch64-linux-gnu/libgtest.a
+  LINK_LIBRARIES = libzeroflow_core.a  /usr/lib/aarch64-linux-gnu/libgtest_main.a  libzeroflow_ipc.a  -lrt  /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0  /usr/lib/aarch64-linux-gnu/libgtest.a
   OBJECT_DIR = CMakeFiles/test_dag_parser.dir
   POST_BUILD = :
   PRE_LINK = :
-  TARGET_COMPILE_PDB = CMakeFiles/test_dag_parser.dir/
   TARGET_FILE = test_dag_parser
-  TARGET_PDB = test_dag_parser.pdb
+  TARGET_PDB = test_dag_parser.dbg
 
 # =============================================================================
 # Object build statements for EXECUTABLE target test_shm_allocator
@@ -242,8 +392,6 @@ build CMakeFiles/test_shm_allocator.dir/tests/unit/test_shm_allocator.cpp.o: CXX
   INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
   OBJECT_DIR = CMakeFiles/test_shm_allocator.dir
   OBJECT_FILE_DIR = CMakeFiles/test_shm_allocator.dir/tests/unit
-  TARGET_COMPILE_PDB = CMakeFiles/test_shm_allocator.dir/
-  TARGET_PDB = test_shm_allocator.pdb
 
 
 # =============================================================================
@@ -259,9 +407,108 @@ build test_shm_allocator: CXX_EXECUTABLE_LINKER__test_shm_allocator_Release CMak
   OBJECT_DIR = CMakeFiles/test_shm_allocator.dir
   POST_BUILD = :
   PRE_LINK = :
-  TARGET_COMPILE_PDB = CMakeFiles/test_shm_allocator.dir/
   TARGET_FILE = test_shm_allocator
-  TARGET_PDB = test_shm_allocator.pdb
+  TARGET_PDB = test_shm_allocator.dbg
+
+# =============================================================================
+# Object build statements for EXECUTABLE target test_uds_node
+
+
+#############################################
+# Order-only phony target for test_uds_node
+
+build cmake_object_order_depends_target_test_uds_node: phony || cmake_object_order_depends_target_zeroflow_core cmake_object_order_depends_target_zeroflow_ipc
+
+build CMakeFiles/test_uds_node.dir/tests/unit/test_uds_node.cpp.o: CXX_COMPILER__test_uds_node_Release /home/cat/projects/ZeroFlow-Edge/tests/unit/test_uds_node.cpp || cmake_object_order_depends_target_test_uds_node
+  DEP_FILE = CMakeFiles/test_uds_node.dir/tests/unit/test_uds_node.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -DGTEST_HAS_PTHREAD=1 -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/test_uds_node.dir
+  OBJECT_FILE_DIR = CMakeFiles/test_uds_node.dir/tests/unit
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target test_uds_node
+
+
+#############################################
+# Link the executable test_uds_node
+
+build test_uds_node: CXX_EXECUTABLE_LINKER__test_uds_node_Release CMakeFiles/test_uds_node.dir/tests/unit/test_uds_node.cpp.o | libzeroflow_core.a /usr/lib/aarch64-linux-gnu/libgtest_main.a libzeroflow_ipc.a /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0 /usr/lib/aarch64-linux-gnu/libgtest.a || libzeroflow_core.a libzeroflow_ipc.a
+  FLAGS = -O3 -DNDEBUG
+  LINK_LIBRARIES = libzeroflow_core.a  /usr/lib/aarch64-linux-gnu/libgtest_main.a  libzeroflow_ipc.a  -lrt  /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0  /usr/lib/aarch64-linux-gnu/libgtest.a
+  OBJECT_DIR = CMakeFiles/test_uds_node.dir
+  POST_BUILD = :
+  PRE_LINK = :
+  TARGET_FILE = test_uds_node
+  TARGET_PDB = test_uds_node.dbg
+
+# =============================================================================
+# Object build statements for EXECUTABLE target test_coordinator_e2e
+
+
+#############################################
+# Order-only phony target for test_coordinator_e2e
+
+build cmake_object_order_depends_target_test_coordinator_e2e: phony || cmake_object_order_depends_target_zeroflow_core cmake_object_order_depends_target_zeroflow_ipc
+
+build CMakeFiles/test_coordinator_e2e.dir/tests/unit/test_coordinator_e2e.cpp.o: CXX_COMPILER__test_coordinator_e2e_Release /home/cat/projects/ZeroFlow-Edge/tests/unit/test_coordinator_e2e.cpp || cmake_object_order_depends_target_test_coordinator_e2e
+  DEFINES = -DZEROFLOW_BIN_DIR=\"/home/cat/projects/ZeroFlow-Edge/build-release\"
+  DEP_FILE = CMakeFiles/test_coordinator_e2e.dir/tests/unit/test_coordinator_e2e.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -DGTEST_HAS_PTHREAD=1 -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/test_coordinator_e2e.dir
+  OBJECT_FILE_DIR = CMakeFiles/test_coordinator_e2e.dir/tests/unit
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target test_coordinator_e2e
+
+
+#############################################
+# Link the executable test_coordinator_e2e
+
+build test_coordinator_e2e: CXX_EXECUTABLE_LINKER__test_coordinator_e2e_Release CMakeFiles/test_coordinator_e2e.dir/tests/unit/test_coordinator_e2e.cpp.o | libzeroflow_core.a /usr/lib/aarch64-linux-gnu/libgtest_main.a libzeroflow_ipc.a /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0 /usr/lib/aarch64-linux-gnu/libgtest.a || libzeroflow_core.a libzeroflow_ipc.a
+  FLAGS = -O3 -DNDEBUG
+  LINK_LIBRARIES = libzeroflow_core.a  /usr/lib/aarch64-linux-gnu/libgtest_main.a  libzeroflow_ipc.a  -lrt  /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0  /usr/lib/aarch64-linux-gnu/libgtest.a
+  OBJECT_DIR = CMakeFiles/test_coordinator_e2e.dir
+  POST_BUILD = :
+  PRE_LINK = :
+  TARGET_FILE = test_coordinator_e2e
+  TARGET_PDB = test_coordinator_e2e.dbg
+
+# =============================================================================
+# Object build statements for EXECUTABLE target test_tcp_transport
+
+
+#############################################
+# Order-only phony target for test_tcp_transport
+
+build cmake_object_order_depends_target_test_tcp_transport: phony || cmake_object_order_depends_target_zeroflow_core cmake_object_order_depends_target_zeroflow_ipc
+
+build CMakeFiles/test_tcp_transport.dir/tests/unit/test_tcp_transport.cpp.o: CXX_COMPILER__test_tcp_transport_Release /home/cat/projects/ZeroFlow-Edge/tests/unit/test_tcp_transport.cpp || cmake_object_order_depends_target_test_tcp_transport
+  DEP_FILE = CMakeFiles/test_tcp_transport.dir/tests/unit/test_tcp_transport.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -DGTEST_HAS_PTHREAD=1 -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/test_tcp_transport.dir
+  OBJECT_FILE_DIR = CMakeFiles/test_tcp_transport.dir/tests/unit
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target test_tcp_transport
+
+
+#############################################
+# Link the executable test_tcp_transport
+
+build test_tcp_transport: CXX_EXECUTABLE_LINKER__test_tcp_transport_Release CMakeFiles/test_tcp_transport.dir/tests/unit/test_tcp_transport.cpp.o | libzeroflow_core.a /usr/lib/aarch64-linux-gnu/libgtest_main.a libzeroflow_ipc.a /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0 /usr/lib/aarch64-linux-gnu/libgtest.a || libzeroflow_core.a libzeroflow_ipc.a
+  FLAGS = -O3 -DNDEBUG
+  LINK_LIBRARIES = libzeroflow_core.a  /usr/lib/aarch64-linux-gnu/libgtest_main.a  libzeroflow_ipc.a  -lrt  /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0  /usr/lib/aarch64-linux-gnu/libgtest.a
+  OBJECT_DIR = CMakeFiles/test_tcp_transport.dir
+  POST_BUILD = :
+  PRE_LINK = :
+  TARGET_FILE = test_tcp_transport
+  TARGET_PDB = test_tcp_transport.dbg
 
 # =============================================================================
 # Object build statements for EXECUTABLE target bench_shm_pool_stress
@@ -278,8 +525,6 @@ build CMakeFiles/bench_shm_pool_stress.dir/tests/benchmark/bench_shm_pool_stress
   INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
   OBJECT_DIR = CMakeFiles/bench_shm_pool_stress.dir
   OBJECT_FILE_DIR = CMakeFiles/bench_shm_pool_stress.dir/tests/benchmark
-  TARGET_COMPILE_PDB = CMakeFiles/bench_shm_pool_stress.dir/
-  TARGET_PDB = bench_shm_pool_stress.pdb
 
 
 # =============================================================================
@@ -295,9 +540,41 @@ build bench_shm_pool_stress: CXX_EXECUTABLE_LINKER__bench_shm_pool_stress_Releas
   OBJECT_DIR = CMakeFiles/bench_shm_pool_stress.dir
   POST_BUILD = :
   PRE_LINK = :
-  TARGET_COMPILE_PDB = CMakeFiles/bench_shm_pool_stress.dir/
   TARGET_FILE = bench_shm_pool_stress
-  TARGET_PDB = bench_shm_pool_stress.pdb
+  TARGET_PDB = bench_shm_pool_stress.dbg
+
+# =============================================================================
+# Object build statements for EXECUTABLE target bench_shm_vs_tcp
+
+
+#############################################
+# Order-only phony target for bench_shm_vs_tcp
+
+build cmake_object_order_depends_target_bench_shm_vs_tcp: phony || cmake_object_order_depends_target_zeroflow_core cmake_object_order_depends_target_zeroflow_ipc
+
+build CMakeFiles/bench_shm_vs_tcp.dir/tests/benchmark/bench_shm_vs_tcp.cpp.o: CXX_COMPILER__bench_shm_vs_tcp_Release /home/cat/projects/ZeroFlow-Edge/tests/benchmark/bench_shm_vs_tcp.cpp || cmake_object_order_depends_target_bench_shm_vs_tcp
+  DEP_FILE = CMakeFiles/bench_shm_vs_tcp.dir/tests/benchmark/bench_shm_vs_tcp.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror=return-type -std=c++17
+  INCLUDES = -I/home/cat/projects/ZeroFlow-Edge/include
+  OBJECT_DIR = CMakeFiles/bench_shm_vs_tcp.dir
+  OBJECT_FILE_DIR = CMakeFiles/bench_shm_vs_tcp.dir/tests/benchmark
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target bench_shm_vs_tcp
+
+
+#############################################
+# Link the executable bench_shm_vs_tcp
+
+build bench_shm_vs_tcp: CXX_EXECUTABLE_LINKER__bench_shm_vs_tcp_Release CMakeFiles/bench_shm_vs_tcp.dir/tests/benchmark/bench_shm_vs_tcp.cpp.o | libzeroflow_core.a libzeroflow_ipc.a /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0 || libzeroflow_core.a libzeroflow_ipc.a
+  FLAGS = -O3 -DNDEBUG
+  LINK_LIBRARIES = libzeroflow_core.a  libzeroflow_ipc.a  -lrt  /usr/lib/aarch64-linux-gnu/libyaml-cpp.so.0.7.0
+  OBJECT_DIR = CMakeFiles/bench_shm_vs_tcp.dir
+  POST_BUILD = :
+  PRE_LINK = :
+  TARGET_FILE = bench_shm_vs_tcp
+  TARGET_PDB = bench_shm_vs_tcp.dbg
 
 
 #############################################
@@ -349,7 +626,7 @@ build zeroflow_ipc: phony libzeroflow_ipc.a
 #############################################
 # Folder: /home/cat/projects/ZeroFlow-Edge/build-release
 
-build all: phony libzeroflow_core.a libzeroflow_ipc.a zf_dag_check test_day1_contracts test_dag_parser test_shm_allocator bench_shm_pool_stress
+build all: phony libzeroflow_ipc.a libzeroflow_core.a zf_dag_check zf_coordinator zf_dummy_source zf_dummy_transform zf_dummy_sink test_day1_contracts test_dag_parser test_shm_allocator test_uds_node test_coordinator_e2e test_tcp_transport bench_shm_pool_stress bench_shm_vs_tcp
 
 # =============================================================================
 # Built-in targets
@@ -358,14 +635,14 @@ build all: phony libzeroflow_core.a libzeroflow_ipc.a zf_dag_check test_day1_con
 #############################################
 # Re-run CMake if any of its inputs changed.
 
-build build.ninja: RERUN_CMAKE | ../CMakeLists.txt /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestConfig.cmake /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestConfigVersion.cmake /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestTargets-none.cmake /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestTargets.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-config-version.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-config.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-targets-none.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-targets.cmake /usr/share/cmake-3.22/Modules/CMakeCXXCompiler.cmake.in /usr/share/cmake-3.22/Modules/CMakeCXXCompilerABI.cpp /usr/share/cmake-3.22/Modules/CMakeCXXInformation.cmake /usr/share/cmake-3.22/Modules/CMakeCommonLanguageInclude.cmake /usr/share/cmake-3.22/Modules/CMakeCompilerIdDetection.cmake /usr/share/cmake-3.22/Modules/CMakeDetermineCXXCompiler.cmake /usr/share/cmake-3.22/Modules/CMakeDetermineCompileFeatures.cmake /usr/share/cmake-3.22/Modules/CMakeDetermineCompiler.cmake /usr/share/cmake-3.22/Modules/CMakeDetermineCompilerABI.cmake /usr/share/cmake-3.22/Modules/CMakeDetermineCompilerId.cmake /usr/share/cmake-3.22/Modules/CMakeDetermineSystem.cmake /usr/share/cmake-3.22/Modules/CMakeFindBinUtils.cmake /usr/share/cmake-3.22/Modules/CMakeFindDependencyMacro.cmake /usr/share/cmake-3.22/Modules/CMakeGenericSystem.cmake /usr/share/cmake-3.22/Modules/CMakeInitializeConfigs.cmake /usr/share/cmake-3.22/Modules/CMakeLanguageInformation.cmake /usr/share/cmake-3.22/Modules/CMakeNinjaFindMake.cmake /usr/share/cmake-3.22/Modules/CMakeParseImplicitIncludeInfo.cmake /usr/share/cmake-3.22/Modules/CMakeParseImplicitLinkInfo.cmake /usr/share/cmake-3.22/Modules/CMakeParseLibraryArchitecture.cmake /usr/share/cmake-3.22/Modules/CMakeSystem.cmake.in /usr/share/cmake-3.22/Modules/CMakeSystemSpecificInformation.cmake /usr/share/cmake-3.22/Modules/CMakeSystemSpecificInitialize.cmake /usr/share/cmake-3.22/Modules/CMakeTestCXXCompiler.cmake /usr/share/cmake-3.22/Modules/CMakeTestCompilerCommon.cmake /usr/share/cmake-3.22/Modules/CheckCXXSourceCompiles.cmake /usr/share/cmake-3.22/Modules/CheckIncludeFile.cxx.in /usr/share/cmake-3.22/Modules/CheckIncludeFileCXX.cmake /usr/share/cmake-3.22/Modules/CheckLibraryExists.cmake /usr/share/cmake-3.22/Modules/Compiler/ADSP-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/ARMCC-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/ARMClang-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/AppleClang-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Borland-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/CMakeCommonCompilerMacros.cmake /usr/share/cmake-3.22/Modules/Compiler/Clang-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Clang-DetermineCompilerInternal.cmake /usr/share/cmake-3.22/Modules/Compiler/Comeau-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Compaq-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Cray-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Embarcadero-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Fujitsu-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/FujitsuClang-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/GHS-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/GNU-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/GNU-CXX.cmake /usr/share/cmake-3.22/Modules/Compiler/GNU-FindBinUtils.cmake /usr/share/cmake-3.22/Modules/Compiler/GNU.cmake /usr/share/cmake-3.22/Modules/Compiler/HP-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/IAR-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/IBMCPP-CXX-DetermineVersionInternal.cmake /usr/share/cmake-3.22/Modules/Compiler/Intel-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/IntelLLVM-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/MSVC-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/NVHPC-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/NVIDIA-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/OpenWatcom-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/PGI-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/PathScale-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/SCO-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/SunPro-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/TI-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/VisualAge-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Watcom-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/XL-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/XLClang-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/zOS-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/FindGTest.cmake /usr/share/cmake-3.22/Modules/FindPackageHandleStandardArgs.cmake /usr/share/cmake-3.22/Modules/FindPackageMessage.cmake /usr/share/cmake-3.22/Modules/FindThreads.cmake /usr/share/cmake-3.22/Modules/GoogleTest.cmake /usr/share/cmake-3.22/Modules/Internal/CheckSourceCompiles.cmake /usr/share/cmake-3.22/Modules/Internal/FeatureTesting.cmake /usr/share/cmake-3.22/Modules/Platform/Linux-Determine-CXX.cmake /usr/share/cmake-3.22/Modules/Platform/Linux-GNU-CXX.cmake /usr/share/cmake-3.22/Modules/Platform/Linux-GNU.cmake /usr/share/cmake-3.22/Modules/Platform/Linux.cmake /usr/share/cmake-3.22/Modules/Platform/UnixPaths.cmake CMakeCache.txt CMakeFiles/3.22.1/CMakeCXXCompiler.cmake CMakeFiles/3.22.1/CMakeSystem.cmake
+build build.ninja: RERUN_CMAKE | ../CMakeLists.txt /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestConfig.cmake /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestConfigVersion.cmake /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestTargets-none.cmake /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestTargets.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-config-version.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-config.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-targets-none.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-targets.cmake /usr/share/cmake-3.22/Modules/CMakeCXXInformation.cmake /usr/share/cmake-3.22/Modules/CMakeCommonLanguageInclude.cmake /usr/share/cmake-3.22/Modules/CMakeFindDependencyMacro.cmake /usr/share/cmake-3.22/Modules/CMakeGenericSystem.cmake /usr/share/cmake-3.22/Modules/CMakeInitializeConfigs.cmake /usr/share/cmake-3.22/Modules/CMakeLanguageInformation.cmake /usr/share/cmake-3.22/Modules/CMakeSystemSpecificInformation.cmake /usr/share/cmake-3.22/Modules/CMakeSystemSpecificInitialize.cmake /usr/share/cmake-3.22/Modules/CheckCXXSourceCompiles.cmake /usr/share/cmake-3.22/Modules/CheckIncludeFileCXX.cmake /usr/share/cmake-3.22/Modules/CheckLibraryExists.cmake /usr/share/cmake-3.22/Modules/Compiler/CMakeCommonCompilerMacros.cmake /usr/share/cmake-3.22/Modules/Compiler/GNU-CXX.cmake /usr/share/cmake-3.22/Modules/Compiler/GNU.cmake /usr/share/cmake-3.22/Modules/FindGTest.cmake /usr/share/cmake-3.22/Modules/FindPackageHandleStandardArgs.cmake /usr/share/cmake-3.22/Modules/FindPackageMessage.cmake /usr/share/cmake-3.22/Modules/FindThreads.cmake /usr/share/cmake-3.22/Modules/GoogleTest.cmake /usr/share/cmake-3.22/Modules/Internal/CheckSourceCompiles.cmake /usr/share/cmake-3.22/Modules/Platform/Linux-GNU-CXX.cmake /usr/share/cmake-3.22/Modules/Platform/Linux-GNU.cmake /usr/share/cmake-3.22/Modules/Platform/Linux.cmake /usr/share/cmake-3.22/Modules/Platform/UnixPaths.cmake CMakeCache.txt CMakeFiles/3.22.1/CMakeCXXCompiler.cmake CMakeFiles/3.22.1/CMakeSystem.cmake
   pool = console
 
 
 #############################################
 # A missing CMake input file is not an error.
 
-build ../CMakeLists.txt /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestConfig.cmake /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestConfigVersion.cmake /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestTargets-none.cmake /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestTargets.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-config-version.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-config.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-targets-none.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-targets.cmake /usr/share/cmake-3.22/Modules/CMakeCXXCompiler.cmake.in /usr/share/cmake-3.22/Modules/CMakeCXXCompilerABI.cpp /usr/share/cmake-3.22/Modules/CMakeCXXInformation.cmake /usr/share/cmake-3.22/Modules/CMakeCommonLanguageInclude.cmake /usr/share/cmake-3.22/Modules/CMakeCompilerIdDetection.cmake /usr/share/cmake-3.22/Modules/CMakeDetermineCXXCompiler.cmake /usr/share/cmake-3.22/Modules/CMakeDetermineCompileFeatures.cmake /usr/share/cmake-3.22/Modules/CMakeDetermineCompiler.cmake /usr/share/cmake-3.22/Modules/CMakeDetermineCompilerABI.cmake /usr/share/cmake-3.22/Modules/CMakeDetermineCompilerId.cmake /usr/share/cmake-3.22/Modules/CMakeDetermineSystem.cmake /usr/share/cmake-3.22/Modules/CMakeFindBinUtils.cmake /usr/share/cmake-3.22/Modules/CMakeFindDependencyMacro.cmake /usr/share/cmake-3.22/Modules/CMakeGenericSystem.cmake /usr/share/cmake-3.22/Modules/CMakeInitializeConfigs.cmake /usr/share/cmake-3.22/Modules/CMakeLanguageInformation.cmake /usr/share/cmake-3.22/Modules/CMakeNinjaFindMake.cmake /usr/share/cmake-3.22/Modules/CMakeParseImplicitIncludeInfo.cmake /usr/share/cmake-3.22/Modules/CMakeParseImplicitLinkInfo.cmake /usr/share/cmake-3.22/Modules/CMakeParseLibraryArchitecture.cmake /usr/share/cmake-3.22/Modules/CMakeSystem.cmake.in /usr/share/cmake-3.22/Modules/CMakeSystemSpecificInformation.cmake /usr/share/cmake-3.22/Modules/CMakeSystemSpecificInitialize.cmake /usr/share/cmake-3.22/Modules/CMakeTestCXXCompiler.cmake /usr/share/cmake-3.22/Modules/CMakeTestCompilerCommon.cmake /usr/share/cmake-3.22/Modules/CheckCXXSourceCompiles.cmake /usr/share/cmake-3.22/Modules/CheckIncludeFile.cxx.in /usr/share/cmake-3.22/Modules/CheckIncludeFileCXX.cmake /usr/share/cmake-3.22/Modules/CheckLibraryExists.cmake /usr/share/cmake-3.22/Modules/Compiler/ADSP-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/ARMCC-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/ARMClang-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/AppleClang-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Borland-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/CMakeCommonCompilerMacros.cmake /usr/share/cmake-3.22/Modules/Compiler/Clang-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Clang-DetermineCompilerInternal.cmake /usr/share/cmake-3.22/Modules/Compiler/Comeau-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Compaq-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Cray-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Embarcadero-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Fujitsu-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/FujitsuClang-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/GHS-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/GNU-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/GNU-CXX.cmake /usr/share/cmake-3.22/Modules/Compiler/GNU-FindBinUtils.cmake /usr/share/cmake-3.22/Modules/Compiler/GNU.cmake /usr/share/cmake-3.22/Modules/Compiler/HP-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/IAR-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/IBMCPP-CXX-DetermineVersionInternal.cmake /usr/share/cmake-3.22/Modules/Compiler/Intel-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/IntelLLVM-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/MSVC-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/NVHPC-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/NVIDIA-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/OpenWatcom-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/PGI-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/PathScale-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/SCO-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/SunPro-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/TI-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/VisualAge-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/Watcom-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/XL-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/XLClang-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/Compiler/zOS-CXX-DetermineCompiler.cmake /usr/share/cmake-3.22/Modules/FindGTest.cmake /usr/share/cmake-3.22/Modules/FindPackageHandleStandardArgs.cmake /usr/share/cmake-3.22/Modules/FindPackageMessage.cmake /usr/share/cmake-3.22/Modules/FindThreads.cmake /usr/share/cmake-3.22/Modules/GoogleTest.cmake /usr/share/cmake-3.22/Modules/Internal/CheckSourceCompiles.cmake /usr/share/cmake-3.22/Modules/Internal/FeatureTesting.cmake /usr/share/cmake-3.22/Modules/Platform/Linux-Determine-CXX.cmake /usr/share/cmake-3.22/Modules/Platform/Linux-GNU-CXX.cmake /usr/share/cmake-3.22/Modules/Platform/Linux-GNU.cmake /usr/share/cmake-3.22/Modules/Platform/Linux.cmake /usr/share/cmake-3.22/Modules/Platform/UnixPaths.cmake CMakeCache.txt CMakeFiles/3.22.1/CMakeCXXCompiler.cmake CMakeFiles/3.22.1/CMakeSystem.cmake: phony
+build ../CMakeLists.txt /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestConfig.cmake /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestConfigVersion.cmake /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestTargets-none.cmake /usr/lib/aarch64-linux-gnu/cmake/GTest/GTestTargets.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-config-version.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-config.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-targets-none.cmake /usr/lib/aarch64-linux-gnu/cmake/yaml-cpp/yaml-cpp-targets.cmake /usr/share/cmake-3.22/Modules/CMakeCXXInformation.cmake /usr/share/cmake-3.22/Modules/CMakeCommonLanguageInclude.cmake /usr/share/cmake-3.22/Modules/CMakeFindDependencyMacro.cmake /usr/share/cmake-3.22/Modules/CMakeGenericSystem.cmake /usr/share/cmake-3.22/Modules/CMakeInitializeConfigs.cmake /usr/share/cmake-3.22/Modules/CMakeLanguageInformation.cmake /usr/share/cmake-3.22/Modules/CMakeSystemSpecificInformation.cmake /usr/share/cmake-3.22/Modules/CMakeSystemSpecificInitialize.cmake /usr/share/cmake-3.22/Modules/CheckCXXSourceCompiles.cmake /usr/share/cmake-3.22/Modules/CheckIncludeFileCXX.cmake /usr/share/cmake-3.22/Modules/CheckLibraryExists.cmake /usr/share/cmake-3.22/Modules/Compiler/CMakeCommonCompilerMacros.cmake /usr/share/cmake-3.22/Modules/Compiler/GNU-CXX.cmake /usr/share/cmake-3.22/Modules/Compiler/GNU.cmake /usr/share/cmake-3.22/Modules/FindGTest.cmake /usr/share/cmake-3.22/Modules/FindPackageHandleStandardArgs.cmake /usr/share/cmake-3.22/Modules/FindPackageMessage.cmake /usr/share/cmake-3.22/Modules/FindThreads.cmake /usr/share/cmake-3.22/Modules/GoogleTest.cmake /usr/share/cmake-3.22/Modules/Internal/CheckSourceCompiles.cmake /usr/share/cmake-3.22/Modules/Platform/Linux-GNU-CXX.cmake /usr/share/cmake-3.22/Modules/Platform/Linux-GNU.cmake /usr/share/cmake-3.22/Modules/Platform/Linux.cmake /usr/share/cmake-3.22/Modules/Platform/UnixPaths.cmake CMakeCache.txt CMakeFiles/3.22.1/CMakeCXXCompiler.cmake CMakeFiles/3.22.1/CMakeSystem.cmake: phony
 
 
 #############################################

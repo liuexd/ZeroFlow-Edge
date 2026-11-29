@@ -36,10 +36,11 @@ target_link_libraries(zeroflow_headers INTERFACE
     rt
 )
 
-# Day 3 & Day 4 通信底座：POSIX 共享内存池 + UDS SOCK_SEQPACKET 信令通道
+# Day 3, 4, 6 通信底座：POSIX 共享内存池 + UDS 信令通道 + TCP 对照组
 add_library(zeroflow_ipc STATIC
     src/ipc/shm_arena.cpp
     src/ipc/uds_channel.cpp
+    src/ipc/tcp_transport.cpp
 )
 target_link_libraries(zeroflow_ipc PUBLIC
     zeroflow_headers
@@ -59,7 +60,6 @@ target_link_libraries(zeroflow_core PUBLIC
     yaml-cpp
 )
 
-# 控制面可执行文件
 add_executable(zf_dag_check
     src/core/zf_dag_check_main.cpp
 )
@@ -74,7 +74,6 @@ target_link_libraries(zf_coordinator PRIVATE
     zeroflow_core
 )
 
-# Day 5 空壳验证算子进程
 add_executable(zf_dummy_source
     src/nodes/zf_dummy_source_main.cpp
 )
@@ -148,10 +147,26 @@ if(ZEROFLOW_BUILD_TESTS)
     )
     add_test(NAME CoordinatorE2ETest COMMAND test_coordinator_e2e)
 
+    add_executable(test_tcp_transport
+        tests/unit/test_tcp_transport.cpp
+    )
+    target_link_libraries(test_tcp_transport PRIVATE
+        zeroflow_core
+        GTest::gtest_main
+    )
+    add_test(NAME TcpTransportTest COMMAND test_tcp_transport)
+
     add_executable(bench_shm_pool_stress
         tests/benchmark/bench_shm_pool_stress.cpp
     )
     target_link_libraries(bench_shm_pool_stress PRIVATE
         zeroflow_ipc
+    )
+
+    add_executable(bench_shm_vs_tcp
+        tests/benchmark/bench_shm_vs_tcp.cpp
+    )
+    target_link_libraries(bench_shm_vs_tcp PRIVATE
+        zeroflow_core
     )
 endif()

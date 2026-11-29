@@ -52,6 +52,18 @@ ParseResult parse_yaml_root(const YAML::Node& root) {
         res.config.pipeline_name = root["pipeline_name"].as<std::string>();
     }
 
+    if (root["transport"]) {
+        const std::string t = root["transport"].as<std::string>();
+        if (t == "shm") {
+            res.config.transport = TransportBackend::kShm;
+        } else if (t == "tcp") {
+            res.config.transport = TransportBackend::kTcp;
+        } else {
+            res.error_msg = "Invalid 'transport': '" + t + "' (expected 'shm' or 'tcp')";
+            return res;
+        }
+    }
+    
     if (const auto shm_node = root["shm_pool"]) {
         if (!shm_node.IsMap()) {
             res.error_msg = "'shm_pool' must be a mapping object";
