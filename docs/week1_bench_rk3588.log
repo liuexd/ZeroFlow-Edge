@@ -1,0 +1,122 @@
+======================================================================
+ZeroFlow-Edge Week 1 Benchmark Report (RK3588 / Cortex-A76 Pinned)
+Board     : Embedfire LubanCat-5
+Date      : 2026-11-30 10:57:19
+Kernel    : Linux 6.1.75 aarch64
+A76 Cores : 4-7
+Perf Mode : none
+Time Bin  : /usr/bin/time
+Governor  : policy4=performance (orig=schedutil), policy6=performance (orig=schedutil)
+======================================================================
+
+----------------------------------------------------------------------
+>>> Main Test (1W2R, 300 frames, 1080p30) - SHM + UDS Zero-Copy
+----------------------------------------------------------------------
+=== ZeroFlow-Edge Transport Benchmark (SHM + UDS Zero-Copy) ===
+Topology: 1 Writer -> 2 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 300 frames
+[SHM Writer]   sent=320 (warmup=20) | dropped=0 | wall=10.67s | CPU=597.4 ms
+[SHM Reader 1] frames=300 | P50=   19.0 us | P95=   28.6 us | P99=   40.5 us | Avg=   20.2 us | Max=   43.5 us | CPU=2.6 ms | chk=0x15040
+[SHM Reader 0] frames=300 | P50=   16.9 us | P95=   27.4 us | P99=   33.2 us | Avg=   18.1 us | Max=   46.1 us | CPU=2.7 ms | chk=0x15040
+[SHM Audit]    leaked_slots=0 / 16
+	Command being timed: "taskset -c 4-7 ./build-release/bench_shm_vs_tcp --config configs/bench_1080p_shm.yaml --readers 2 --rate-hz 30 --frames 300 --warmup 20"
+	User time (seconds): 0.57
+	System time (seconds): 0.05
+	Percent of CPU this job got: 5%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:10.70
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 106704
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 26209
+	Voluntary context switches: 968
+	Involuntary context switches: 1
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+----------------------------------------------------------------------
+>>> Main Test (1W2R, 300 frames, 1080p30) - TCP Loopback Control
+----------------------------------------------------------------------
+=== ZeroFlow-Edge Transport Benchmark (TCP Loopback Control Group) ===
+Topology: 1 Writer -> 2 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 300 frames
+[TCP Writer]   sent=320 (warmup=20) | wall=10.67s | CPU=3323.7 ms
+[TCP Reader 1] frames=300 | P50= 8742.1 us | P95= 8855.8 us | P99= 8947.4 us | Avg= 8742.0 us | Max= 9039.9 us | CPU=555.3 ms | chk=0x15040
+[TCP Reader 0] frames=300 | P50= 4407.5 us | P95= 4490.6 us | P99= 4532.6 us | Avg= 4406.5 us | Max= 4583.1 us | CPU=557.7 ms | chk=0x15040
+	Command being timed: "taskset -c 4-7 ./build-release/bench_shm_vs_tcp --config configs/bench_1080p_tcp.yaml --readers 2 --rate-hz 30 --frames 300 --warmup 20"
+	User time (seconds): 0.02
+	System time (seconds): 4.41
+	Percent of CPU this job got: 41%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:10.68
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 15712
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 6396
+	Voluntary context switches: 30993
+	Involuntary context switches: 88
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+>>> Fan-out Scaling (1W1R, 120 frames, 1080p30) - SHM
+=== ZeroFlow-Edge Transport Benchmark (SHM + UDS Zero-Copy) ===
+Topology: 1 Writer -> 1 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 120 frames
+[SHM Writer]   sent=130 (warmup=10) | dropped=0 | wall=4.33s | CPU=289.9 ms
+[SHM Reader 0] frames=120 | P50=   18.1 us | P95=   44.6 us | P99=   65.9 us | Avg=   21.8 us | Max=   70.9 us | CPU=1.4 ms | chk=0x4286
+[SHM Audit]    leaked_slots=0 / 16
+
+>>> Fan-out Scaling (1W1R, 120 frames, 1080p30) - TCP
+=== ZeroFlow-Edge Transport Benchmark (TCP Loopback Control Group) ===
+Topology: 1 Writer -> 1 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 120 frames
+[TCP Writer]   sent=130 (warmup=10) | wall=4.33s | CPU=794.7 ms
+[TCP Reader 0] frames=120 | P50= 4392.6 us | P95= 4467.3 us | P99= 4488.6 us | Avg= 4382.3 us | Max= 4522.4 us | CPU=224.6 ms | chk=0x4286
+
+>>> Fan-out Scaling (1W2R, 120 frames, 1080p30) - SHM
+=== ZeroFlow-Edge Transport Benchmark (SHM + UDS Zero-Copy) ===
+Topology: 1 Writer -> 2 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 120 frames
+[SHM Writer]   sent=130 (warmup=10) | dropped=0 | wall=4.33s | CPU=286.4 ms
+[SHM Reader 0] frames=120 | P50=   17.8 us | P95=   34.4 us | P99=   58.9 us | Avg=   21.2 us | Max=   61.5 us | CPU=1.6 ms | chk=0x4286
+[SHM Reader 1] frames=120 | P50=   19.2 us | P95=   40.5 us | P99=   61.2 us | Avg=   24.2 us | Max=   76.1 us | CPU=1.6 ms | chk=0x4286
+[SHM Audit]    leaked_slots=0 / 16
+
+>>> Fan-out Scaling (1W2R, 120 frames, 1080p30) - TCP
+=== ZeroFlow-Edge Transport Benchmark (TCP Loopback Control Group) ===
+Topology: 1 Writer -> 2 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 120 frames
+[TCP Writer]   sent=130 (warmup=10) | wall=4.33s | CPU=1365.6 ms
+[TCP Reader 0] frames=120 | P50= 4430.5 us | P95= 4496.7 us | P99= 4568.8 us | Avg= 4425.1 us | Max= 4576.1 us | CPU=230.0 ms | chk=0x4286
+[TCP Reader 1] frames=120 | P50= 8807.1 us | P95= 8934.6 us | P99= 9030.2 us | Avg= 8808.4 us | Max= 9081.9 us | CPU=232.1 ms | chk=0x4286
+
+>>> Fan-out Scaling (1W4R, 120 frames, 1080p30) - SHM
+=== ZeroFlow-Edge Transport Benchmark (SHM + UDS Zero-Copy) ===
+Topology: 1 Writer -> 4 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 120 frames
+[SHM Writer]   sent=130 (warmup=10) | dropped=0 | wall=4.33s | CPU=292.3 ms
+[SHM Reader 0] frames=120 | P50=   21.9 us | P95=   38.8 us | P99=   78.7 us | Avg=   25.4 us | Max=   81.7 us | CPU=1.7 ms | chk=0x4286
+[SHM Reader 1] frames=120 | P50=   34.1 us | P95=   52.8 us | P99=   86.3 us | Avg=   35.8 us | Max=   91.6 us | CPU=1.9 ms | chk=0x4286
+[SHM Reader 3] frames=120 | P50=   29.5 us | P95=   58.9 us | P99=  121.6 us | Avg=   36.4 us | Max=  130.4 us | CPU=2.2 ms | chk=0x4286
+[SHM Reader 2] frames=120 | P50=   29.5 us | P95=   65.6 us | P99=   88.7 us | Avg=   33.7 us | Max=   94.5 us | CPU=1.7 ms | chk=0x4286
+[SHM Audit]    leaked_slots=0 / 16
+
+>>> Fan-out Scaling (1W4R, 120 frames, 1080p30) - TCP
+=== ZeroFlow-Edge Transport Benchmark (TCP Loopback Control Group) ===
+Topology: 1 Writer -> 4 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 120 frames
+[TCP Writer]   sent=130 (warmup=10) | wall=4.33s | CPU=1452.6 ms
+[TCP Reader 0] frames=120 | P50= 2609.7 us | P95= 2654.1 us | P99= 2660.8 us | Avg= 2614.6 us | Max= 2680.3 us | CPU=160.9 ms | chk=0x4286
+[TCP Reader 1] frames=120 | P50= 5163.8 us | P95= 5201.4 us | P99= 5206.9 us | Avg= 5164.4 us | Max= 5221.8 us | CPU=159.7 ms | chk=0x4286
+[TCP Reader 3] frames=120 | P50=10289.0 us | P95=10361.9 us | P99=10387.9 us | Avg=10294.6 us | Max=10392.8 us | CPU=160.1 ms | chk=0x4286
+[TCP Reader 2] frames=120 | P50= 7733.5 us | P95= 7782.2 us | P99= 7803.5 us | Avg= 7733.7 us | Max= 7849.6 us | CPU=160.7 ms | chk=0x4286
