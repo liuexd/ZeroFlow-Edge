@@ -113,7 +113,7 @@ int run_shm_reader(const std::string& pool_name,
     }
 
     UdsSubscriberPort sub(sock_path);
-    if (!sub.connect_with_retry(3000, 5)) {
+    if (!sub.connect_with_retry(3000, 5, sub_id)) {
         std::fprintf(stderr, "[SHM Reader %u] Failed to connect UDS\n", sub_id);
         return 2;
     }
@@ -153,7 +153,6 @@ int run_shm_reader(const std::string& pool_name,
 
             FrameStamp stamp{};
             std::memcpy(&stamp, slot->data(), sizeof(stamp));
-            // 读取帧尾字节，确保消费端真实访问到只读共享内存页
             const uint8_t tail_byte = slot->data()[slot->size() - 1];
             const uint64_t recv_ns = zeroflow::common::now_monotonic_ns();
 
@@ -208,7 +207,6 @@ int run_shm_benchmark(const BenchParams& p) {
         reader_pids.push_back(pid);
     }
 
-    // 等待全部读进程连上 UDS 后再启动计时循环
     uint32_t wait_ms = 0;
     while (pub.client_count() < p.readers && wait_ms < 3000) {
         pub.accept_pending_clients();
@@ -239,11 +237,9 @@ int run_shm_benchmark(const BenchParams& p) {
         if (!wslot.has_value()) {
             ++dropped;
         } else {
-            // 模拟采集/解码向槽位写入完整 1080p BGR24 像素
             std::memcpy(wslot->data, source_frame.data(), payload_bytes);
             wslot->data[payload_bytes - 1] = static_cast<uint8_t>(seq & 0xFFu);
 
-            // 在提交发送前打入高精度单调时间戳，精准隔离纯传输延迟
             FrameStamp stamp{seq, zeroflow::common::now_monotonic_ns()};
             std::memcpy(wslot->data, &stamp, sizeof(stamp));
 
@@ -256,7 +252,13 @@ int run_shm_benchmark(const BenchParams& p) {
                                              static_cast<uint16_t>(p.height),
                                              PixelFormat::kBgr24);
             if (desc.has_value()) {
-                pub.broadcast(*desc);
+                const uint32_t delivered_mask = pub.broadcast(*desc, sub_mask);
+                const uint32_t failed_mask = sub_mask & ~delivered_mask;
+                for (uint32_t sub_id = 0; sub_id < kMaxSubscribersPerPort; ++sub_id) {
+                    if ((failed_mask & (1u << sub_id)) != 0) {
+                        producer.release_slot(wslot->slot_index, sub_id);
+                    }
+                }
             }
         }
         next_ns += interval_ns;
@@ -269,7 +271,6 @@ int run_shm_benchmark(const BenchParams& p) {
                 total_frames, p.warmup_frames, dropped, wall_sec, get_process_cpu_ms());
     std::fflush(stdout);
 
-    // 关闭 UDS 通知读端收尾退出
     pub.close_all();
 
     bool ok = true;
@@ -369,7 +370,6 @@ int run_tcp_benchmark(const BenchParams& p) {
     const uint64_t start_ns = next_ns;
 
     for (uint32_t seq = 1; seq <= total_frames; ++seq) {
-        // 与 SHM 端对称：同样执行一次完整的帧写入操作
         std::memcpy(tx_frame.data(), source_frame.data(), payload_bytes);
         tx_frame[payload_bytes - 1] = static_cast<uint8_t>(seq & 0xFFu);
 
