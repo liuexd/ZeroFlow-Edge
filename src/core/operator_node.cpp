@@ -101,9 +101,10 @@ bool OperatorNode::publish_output(const std::string& output_port,
         return false;
     }
 
+    const uint32_t expected_mask = it->second.spec.subscriber_mask;
     auto desc = arena_->commit_slot(slot.slot_index,
                                     payload_bytes,
-                                    it->second.spec.subscriber_mask,
+                                    expected_mask,
                                     frame_seq,
                                     timestamp_us,
                                     width,
@@ -113,12 +114,25 @@ bool OperatorNode::publish_output(const std::string& output_port,
         return false;
     }
 
-    it->second.pub_port->broadcast(*desc);
-    return true;
+    const uint32_t delivered_mask =
+        it->second.pub_port->broadcast(*desc, expected_mask);
+    const uint32_t failed_mask = expected_mask & ~delivered_mask;
+
+    // commit_slot() reserved one reference for every expected subscriber.
+    // Return the references whose descriptors could not be queued, so a slow
+    // or disconnected subscriber cannot pin a slot forever.
+    for (uint32_t subscriber_id = 0;
+         subscriber_id < ipc::kMaxSubscribersPerPort;
+         ++subscriber_id) {
+        if ((failed_mask & (1u << subscriber_id)) != 0) {
+            arena_->release_slot(slot.slot_index, subscriber_id);
+        }
+    }
+
+    return delivered_mask != 0;
 }
 
 int OperatorNode::run() {
-    // 1. 挂载共享内存池：纯消费节点强制启用 PROT_READ 硬件隔离
     const ipc::ArenaRole role =
         config_.outputs.empty() ? ipc::ArenaRole::kConsumer : ipc::ArenaRole::kProducer;
     arena_ = std::make_unique<ipc::PosixShmArena>(config_.pool_name, role);
@@ -128,7 +142,6 @@ int OperatorNode::run() {
         return 1;
     }
 
-    // 2. 创建 epoll 实例与统一信号/定时器 fd
     epoll_fd_ = epoll_create1(EPOLL_CLOEXEC);
     if (epoll_fd_ < 0 || !setup_signal_fd() || !setup_timer_fd()) {
         std::fprintf(stderr, "[%s] Failed to init epoll/signalfd/timerfd\n",
@@ -153,7 +166,6 @@ int OperatorNode::run() {
         return 2;
     }
 
-    // 3. 绑定所有输出端口并监听下游订阅连接
     for (const auto& out_spec : config_.outputs) {
         OutputBindingRuntime rt;
         rt.spec = out_spec;
@@ -171,12 +183,13 @@ int OperatorNode::run() {
         output_runtimes_.emplace(out_spec.port_name, std::move(rt));
     }
 
-    // 4. 连接所有上游发布端并将数据 socket 注册入 epoll
     for (const auto& in_spec : config_.inputs) {
         InputBindingRuntime rt;
         rt.spec = in_spec;
         rt.sub_port = std::make_unique<ipc::UdsSubscriberPort>(in_spec.socket_path);
-        if (!rt.sub_port->connect_with_retry(config_.connect_timeout_ms, 10)) {
+        if (!rt.sub_port->connect_with_retry(config_.connect_timeout_ms,
+                                             10,
+                                             in_spec.subscriber_id)) {
             std::fprintf(stderr, "[%s] Timeout connecting upstream '%s'\n",
                          config_.node_id.c_str(), in_spec.socket_path.c_str());
             cleanup_runtime();
@@ -191,14 +204,12 @@ int OperatorNode::run() {
         input_runtimes_.push_back(std::move(rt));
     }
 
-    // 5. 执行业务子类初始化钩子
     if (!on_init()) {
         std::fprintf(stderr, "[%s] on_init() failed\n", config_.node_id.c_str());
         cleanup_runtime();
         return 5;
     }
 
-    // 6. 主事件循环
     constexpr int kMaxEvents = 16;
     struct epoll_event events[kMaxEvents];
 
@@ -239,13 +250,11 @@ int OperatorNode::run() {
                     if (st == ipc::RecvStatus::kOk) {
                         auto slot = arena_->acquire_slot(desc, in_rt.spec.subscriber_id);
                         if (slot.has_value()) {
-                            // 离开 on_input 作用域时 ReadOnlySlot 自动归还引用计数
                             on_input(in_rt.spec.local_port, desc, std::move(*slot));
                         }
                     } else if (st == ipc::RecvStatus::kWouldBlock) {
                         break;
                     } else {
-                        // 上游关闭或异常，摘除该 fd 防止 epoll 水平触发死循环
                         epoll_ctl(epoll_fd_, EPOLL_CTL_DEL, ready_fd, nullptr);
                         fd_to_input_idx_.erase(ready_fd);
                         in_rt.sub_port->close_fd();
@@ -255,7 +264,6 @@ int OperatorNode::run() {
                 continue;
             }
 
-            // 检查是否为输出端口有新下游接入
             for (auto& kv : output_runtimes_) {
                 if (kv.second.pub_port->listen_fd() == ready_fd) {
                     kv.second.pub_port->accept_pending_clients();
