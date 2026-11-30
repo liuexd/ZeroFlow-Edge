@@ -2,6 +2,7 @@
 #include <csignal>
 #include <cstring>
 #include <gtest/gtest.h>
+#include <sys/socket.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -88,10 +89,9 @@ TEST(UdsNodeTest, SeqpacketBoundaryAndFanout) {
 
     UdsSubscriberPort sub0(sock_path);
     UdsSubscriberPort sub1(sock_path);
-    ASSERT_TRUE(sub0.connect_with_retry(500, 5));
-    ASSERT_TRUE(sub1.connect_with_retry(500, 5));
+    ASSERT_TRUE(sub0.connect_with_retry(500, 5, 0));
+    ASSERT_TRUE(sub1.connect_with_retry(500, 5, 1));
 
-    // 连续发送两条 32 字节报文，验证 SOCK_SEQPACKET 不会粘包合并
     SlotDescriptor d1{};
     d1.slot_index = 1;
     d1.frame_seq = 101;
@@ -99,8 +99,8 @@ TEST(UdsNodeTest, SeqpacketBoundaryAndFanout) {
     d2.slot_index = 2;
     d2.frame_seq = 102;
 
-    EXPECT_EQ(pub.broadcast(d1), 2u);
-    EXPECT_EQ(pub.broadcast(d2), 2u);
+    EXPECT_EQ(pub.broadcast(d1, 0x03u), 0x03u);
+    EXPECT_EQ(pub.broadcast(d2, 0x03u), 0x03u);
     EXPECT_EQ(pub.client_count(), 2u);
 
     SlotDescriptor rx1{};
@@ -111,10 +111,50 @@ TEST(UdsNodeTest, SeqpacketBoundaryAndFanout) {
     EXPECT_EQ(rx2.frame_seq, 102u);
     EXPECT_EQ(sub0.recv_descriptor(rx1), RecvStatus::kWouldBlock);
 
-    // 断开 sub1 后再发一帧，发布端应自动剔除失效连接
     sub1.close_fd();
-    EXPECT_EQ(pub.broadcast(d1), 1u);
+    EXPECT_EQ(pub.broadcast(d1, 0x03u), 0x01u);
     EXPECT_EQ(pub.client_count(), 1u);
+}
+
+TEST(UdsNodeTest, SlowSubscriberBackpressureDoesNotBlockFastSubscriber) {
+    const std::string sock_path =
+        make_port_socket_path("slow_" + std::to_string(getpid()), "pub", "out");
+
+    UdsPublisherPort pub(sock_path);
+    ASSERT_TRUE(pub.bind_and_listen());
+
+    UdsSubscriberPort fast(sock_path);
+    UdsSubscriberPort slow(sock_path);
+    ASSERT_TRUE(fast.connect_with_retry(500, 5, 0));
+    ASSERT_TRUE(slow.connect_with_retry(500, 5, 1));
+
+    int receive_buffer_bytes = 512;
+    ASSERT_EQ(setsockopt(slow.fd(),
+                         SOL_SOCKET,
+                         SO_RCVBUF,
+                         &receive_buffer_bytes,
+                         sizeof(receive_buffer_bytes)),
+              0);
+
+    bool saw_slow_backpressure = false;
+    constexpr uint64_t kFrames = 50000;
+    for (uint64_t seq = 1; seq <= kFrames; ++seq) {
+        SlotDescriptor desc{};
+        desc.frame_seq = seq;
+
+        const uint32_t delivered_mask = pub.broadcast(desc, 0x03u);
+        ASSERT_EQ(delivered_mask & 0x01u, 0x01u) << "fast reader lost frame " << seq;
+        if ((delivered_mask & 0x02u) == 0) {
+            saw_slow_backpressure = true;
+        }
+
+        SlotDescriptor received{};
+        ASSERT_EQ(fast.recv_descriptor(received), RecvStatus::kOk);
+        EXPECT_EQ(received.frame_seq, seq);
+    }
+
+    EXPECT_TRUE(saw_slow_backpressure);
+    EXPECT_EQ(pub.client_count(), 2u);
 }
 
 TEST(UdsNodeTest, MultiProcessOperatorNodeEndToEnd) {
@@ -125,7 +165,6 @@ TEST(UdsNodeTest, MultiProcessOperatorNodeEndToEnd) {
     PosixShmArena creator(pool_name, ArenaRole::kCreator, 8, 4096);
     ASSERT_TRUE(creator.init());
 
-    // 1. 拉起独立生产者进程 (timerfd 5ms 周期发帧)
     const pid_t prod_pid = fork();
     ASSERT_GE(prod_pid, 0);
     if (prod_pid == 0) {
@@ -144,7 +183,6 @@ TEST(UdsNodeTest, MultiProcessOperatorNodeEndToEnd) {
         _exit(rc);
     }
 
-    // 2. 拉起独立消费者进程 (收满 10 帧后通过 request_stop 退出)
     const pid_t cons_pid = fork();
     ASSERT_GE(cons_pid, 0);
     if (cons_pid == 0) {
@@ -163,20 +201,17 @@ TEST(UdsNodeTest, MultiProcessOperatorNodeEndToEnd) {
         _exit(rc);
     }
 
-    // 等待消费者收满 10 帧并正常退出
     int cons_status = 0;
     ASSERT_EQ(waitpid(cons_pid, &cons_status, 0), cons_pid);
     ASSERT_TRUE(WIFEXITED(cons_status));
     EXPECT_EQ(WEXITSTATUS(cons_status), 0);
 
-    // 向生产者发送 SIGTERM 验证 signalfd 优雅停机
     ASSERT_EQ(kill(prod_pid, SIGTERM), 0);
     int prod_status = 0;
     ASSERT_EQ(waitpid(prod_pid, &prod_status, 0), prod_pid);
     ASSERT_TRUE(WIFEXITED(prod_status));
     EXPECT_EQ(WEXITSTATUS(prod_status), 0);
 
-    // 核查共享内存池零槽位泄漏
     for (uint32_t i = 0; i < creator.slot_count(); ++i) {
         EXPECT_EQ(creator.slot_meta_array()[i].state.load(),
                   static_cast<uint32_t>(SlotState::kFree));
