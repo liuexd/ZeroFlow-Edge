@@ -8,8 +8,20 @@
 #include <unistd.h>
 #include <utility>
 
+#include "zeroflow/ipc/shm_arena.hpp"
+
 namespace zeroflow::ipc {
 namespace {
+
+constexpr uint32_t kSubscriberHelloMagic = 0x5A465348u;  // "ZFSH"
+
+struct SubscriberHello {
+    uint32_t magic{kSubscriberHelloMagic};
+    uint32_t subscriber_id{0};
+};
+
+static_assert(sizeof(SubscriberHello) == 8,
+              "SubscriberHello must be one compact SOCK_SEQPACKET message");
 
 bool fill_sockaddr_un(const std::string& path, struct sockaddr_un& addr) noexcept {
     if (path.empty() || path.size() >= sizeof(addr.sun_path)) {
@@ -59,7 +71,6 @@ bool UdsPublisherPort::bind_and_listen() noexcept {
         return false;
     }
 
-    // 清理上次异常退出可能残留的同名 socket 文件
     unlink(socket_path_.c_str());
 
     if (bind(fd, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) != 0) {
@@ -78,12 +89,19 @@ bool UdsPublisherPort::bind_and_listen() noexcept {
 }
 
 void UdsPublisherPort::close_all() noexcept {
-    for (int cfd : client_fds_) {
-        if (cfd >= 0) {
-            close(cfd);
+    for (const auto& client : client_fds_) {
+        if (client.fd >= 0) {
+            close(client.fd);
         }
     }
     client_fds_.clear();
+
+    for (int fd : pending_client_fds_) {
+        if (fd >= 0) {
+            close(fd);
+        }
+    }
+    pending_client_fds_.clear();
 
     if (listen_fd_ >= 0) {
         close(listen_fd_);
@@ -105,38 +123,90 @@ void UdsPublisherPort::accept_pending_clients() noexcept {
             if (errno == EINTR) {
                 continue;
             }
-            // EAGAIN / EWOULDBLOCK 表示当前已无挂起连接
             break;
         }
-        client_fds_.push_back(cfd);
+        pending_client_fds_.push_back(cfd);
+    }
+
+    // A connection is not an active subscriber until its identity packet arrives.
+    std::size_t idx = 0;
+    while (idx < pending_client_fds_.size()) {
+        const int cfd = pending_client_fds_[idx];
+        SubscriberHello hello{};
+        const ssize_t received =
+            recv(cfd, &hello, sizeof(hello), MSG_DONTWAIT | MSG_TRUNC);
+
+        if (received < 0 && errno == EINTR) {
+            continue;
+        }
+        if (received < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            ++idx;
+            continue;
+        }
+
+        if (received != static_cast<ssize_t>(sizeof(hello)) ||
+            hello.magic != kSubscriberHelloMagic ||
+            hello.subscriber_id >= kMaxSubscribersPerPort) {
+            close(cfd);
+            pending_client_fds_[idx] = pending_client_fds_.back();
+            pending_client_fds_.pop_back();
+            continue;
+        }
+
+        // A restarted subscriber may reconnect with the same ID. Replace its
+        // stale connection instead of allowing two sockets to claim one bit.
+        for (std::size_t client_idx = 0; client_idx < client_fds_.size();) {
+            if (client_fds_[client_idx].subscriber_id == hello.subscriber_id) {
+                close(client_fds_[client_idx].fd);
+                client_fds_[client_idx] = client_fds_.back();
+                client_fds_.pop_back();
+            } else {
+                ++client_idx;
+            }
+        }
+
+        client_fds_.push_back(ClientConnection{cfd, hello.subscriber_id});
+        pending_client_fds_[idx] = pending_client_fds_.back();
+        pending_client_fds_.pop_back();
     }
 }
 
-uint32_t UdsPublisherPort::broadcast(const SlotDescriptor& desc) noexcept {
+uint32_t UdsPublisherPort::broadcast(const SlotDescriptor& desc,
+                                     uint32_t expected_subscriber_mask) noexcept {
     accept_pending_clients();
 
-    uint32_t delivered = 0;
+    uint32_t delivered_mask = 0;
     std::size_t idx = 0;
     while (idx < client_fds_.size()) {
-        const int cfd = client_fds_[idx];
+        const ClientConnection client = client_fds_[idx];
+        const uint32_t bit = (1u << client.subscriber_id);
+
+        if ((expected_subscriber_mask & bit) == 0) {
+            close(client.fd);
+            client_fds_[idx] = client_fds_.back();
+            client_fds_.pop_back();
+            continue;
+        }
+
         const ssize_t sent =
-            send(cfd, &desc, sizeof(desc), MSG_NOSIGNAL | MSG_DONTWAIT);
+            send(client.fd, &desc, sizeof(desc), MSG_NOSIGNAL | MSG_DONTWAIT);
+
         if (sent == static_cast<ssize_t>(sizeof(desc))) {
-            ++delivered;
+            delivered_mask |= bit;
             ++idx;
         } else if (sent < 0 && errno == EINTR) {
             continue;
         } else if (sent < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-            // 单路下游发送缓冲区满，保留连接但跳过本帧
+            // Do not block the producer. The caller rolls back this subscriber's
+            // reference for the current frame; the connection remains usable.
             ++idx;
         } else {
-            // 下游已断开 (EPIPE / ECONNRESET)，安全关闭并从活跃列表剔除
-            close(cfd);
+            close(client.fd);
             client_fds_[idx] = client_fds_.back();
             client_fds_.pop_back();
         }
     }
-    return delivered;
+    return delivered_mask;
 }
 
 UdsSubscriberPort::UdsSubscriberPort(std::string socket_path)
@@ -147,9 +217,13 @@ UdsSubscriberPort::~UdsSubscriberPort() {
 }
 
 bool UdsSubscriberPort::connect_with_retry(uint32_t timeout_ms,
-                                           uint32_t retry_interval_ms) noexcept {
+                                           uint32_t retry_interval_ms,
+                                           uint32_t subscriber_id) noexcept {
     if (sock_fd_ >= 0) {
         return true;
+    }
+    if (subscriber_id >= kMaxSubscribersPerPort) {
+        return false;
     }
 
     struct sockaddr_un addr {};
@@ -165,6 +239,16 @@ bool UdsSubscriberPort::connect_with_retry(uint32_t timeout_ms,
         }
 
         if (connect(fd, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) == 0) {
+            const SubscriberHello hello{kSubscriberHelloMagic, subscriber_id};
+            ssize_t sent = -1;
+            do {
+                sent = send(fd, &hello, sizeof(hello), MSG_NOSIGNAL);
+            } while (sent < 0 && errno == EINTR);
+
+            if (sent != static_cast<ssize_t>(sizeof(hello))) {
+                close(fd);
+                return false;
+            }
             if (!set_nonblocking(fd)) {
                 close(fd);
                 return false;
@@ -214,7 +298,6 @@ RecvStatus UdsSubscriberPort::recv_descriptor(SlotDescriptor& out_desc) noexcept
             }
             return RecvStatus::kError;
         }
-        // 非完整 32 字节报文视为协议异常
         return RecvStatus::kError;
     }
 }
