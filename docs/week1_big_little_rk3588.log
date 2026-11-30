@@ -1,0 +1,221 @@
+======================================================================
+ZeroFlow-Edge big.LITTLE Affinity & Governor Comparison (RK3588)
+Board     : Embedfire LubanCat-5
+Date      : 2026-11-30 14:32:05
+Kernel    : Linux 6.1.75 aarch64
+Orig Gov  : policy0=performance, policy4=performance, policy6=performance
+======================================================================
+
+>>> [Group 1] Unpinned Default (CPU 0-7, p0=performance, p4=schedutil, p6=schedutil) - SHM
+=== ZeroFlow-Edge Transport Benchmark (SHM + UDS Zero-Copy) ===
+Topology: 1 Writer -> 2 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 300 frames
+[SHM Writer]   sent=320 (warmup=20) | dropped=0 | wall=10.67s | CPU=785.7 ms
+[SHM Reader 0] frames=300 | P50=  184.0 us | P95=  227.8 us | P99=  248.5 us | Avg=  185.7 us | Max=  288.5 us | CPU=20.4 ms | chk=0x15040
+[SHM Reader 1] frames=300 | P50=  278.2 us | P95=  342.7 us | P99=  368.7 us | Avg=  283.9 us | Max=  541.9 us | CPU=29.7 ms | chk=0x15040
+[SHM Audit]    leaked_slots=0 / 16
+	Command being timed: "./build-release/bench_shm_vs_tcp --config configs/bench_1080p_shm.yaml --readers 2 --rate-hz 30 --frames 300 --warmup 20"
+	User time (seconds): 0.26
+	System time (seconds): 0.65
+	Percent of CPU this job got: 8%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:10.77
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 106696
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 7
+	Minor (reclaiming a frame) page faults: 26149
+	Voluntary context switches: 974
+	Involuntary context switches: 14
+	Swaps: 0
+	File system inputs: 760
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+>>> [Group 1] Unpinned Default (CPU 0-7, p0=performance, p4=schedutil, p6=schedutil) - TCP
+=== ZeroFlow-Edge Transport Benchmark (TCP Loopback Control Group) ===
+Topology: 1 Writer -> 2 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 300 frames
+[TCP Writer]   sent=320 (warmup=20) | wall=10.67s | CPU=3976.4 ms
+[TCP Reader 1] frames=300 | P50=11028.6 us | P95=11276.5 us | P99=12944.2 us | Avg=10973.3 us | Max=15047.3 us | CPU=971.3 ms | chk=0x15040
+[TCP Reader 0] frames=300 | P50= 5613.0 us | P95= 5786.0 us | P99= 7535.3 us | Avg= 5620.9 us | Max= 9504.0 us | CPU=876.0 ms | chk=0x15040
+	Command being timed: "./build-release/bench_shm_vs_tcp --config configs/bench_1080p_tcp.yaml --readers 2 --rate-hz 30 --frames 300 --warmup 20"
+	User time (seconds): 0.44
+	System time (seconds): 5.38
+	Percent of CPU this job got: 54%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:10.68
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 15712
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 6325
+	Voluntary context switches: 23202
+	Involuntary context switches: 285
+	Swaps: 0
+	File system inputs: 8
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+>>> [Group 2] Pinned A76 Big Cores (CPU 4-7, p4=schedutil, p6=schedutil) - SHM
+=== ZeroFlow-Edge Transport Benchmark (SHM + UDS Zero-Copy) ===
+Topology: 1 Writer -> 2 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 300 frames
+[SHM Writer]   sent=320 (warmup=20) | dropped=0 | wall=10.67s | CPU=765.2 ms
+[SHM Reader 1] frames=300 | P50=  294.0 us | P95=  307.7 us | P99=  321.4 us | Avg=  286.2 us | Max=  332.2 us | CPU=31.3 ms | chk=0x15040
+[SHM Reader 0] frames=300 | P50=  279.4 us | P95=  296.9 us | P99=  308.0 us | Avg=  277.5 us | Max=  399.6 us | CPU=29.7 ms | chk=0x15040
+[SHM Audit]    leaked_slots=0 / 16
+	Command being timed: "taskset -c 4-7 ./build-release/bench_shm_vs_tcp --config configs/bench_1080p_shm.yaml --readers 2 --rate-hz 30 --frames 300 --warmup 20"
+	User time (seconds): 0.71
+	System time (seconds): 0.19
+	Percent of CPU this job got: 8%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:10.77
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 106728
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 2
+	Minor (reclaiming a frame) page faults: 26209
+	Voluntary context switches: 972
+	Involuntary context switches: 59
+	Swaps: 0
+	File system inputs: 40
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+>>> [Group 3] Pinned A55 Little Cores (CPU 0-3, p0=performance) - SHM
+=== ZeroFlow-Edge Transport Benchmark (SHM + UDS Zero-Copy) ===
+Topology: 1 Writer -> 2 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 300 frames
+[SHM Writer]   sent=320 (warmup=20) | dropped=0 | wall=10.67s | CPU=849.4 ms
+[SHM Reader 0] frames=300 | P50=  198.3 us | P95=  222.2 us | P99=  232.7 us | Avg=  199.6 us | Max=  278.5 us | CPU=18.7 ms | chk=0x15040
+[SHM Reader 1] frames=300 | P50=  210.0 us | P95=  225.7 us | P99=  246.7 us | Avg=  209.3 us | Max=  279.1 us | CPU=18.6 ms | chk=0x15040
+[SHM Audit]    leaked_slots=0 / 16
+	Command being timed: "taskset -c 0-3 ./build-release/bench_shm_vs_tcp --config configs/bench_1080p_shm.yaml --readers 2 --rate-hz 30 --frames 300 --warmup 20"
+	User time (seconds): 0.24
+	System time (seconds): 0.70
+	Percent of CPU this job got: 8%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:10.76
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 106724
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 26216
+	Voluntary context switches: 969
+	Involuntary context switches: 2
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+>>> [Group 3] Pinned A55 Little Cores (CPU 0-3, p0=performance) - TCP
+=== ZeroFlow-Edge Transport Benchmark (TCP Loopback Control Group) ===
+Topology: 1 Writer -> 2 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 300 frames
+[TCP Writer]   sent=320 (warmup=20) | wall=10.67s | CPU=4821.5 ms
+[TCP Reader 0] frames=300 | P50= 6634.7 us | P95= 6952.6 us | P99= 7200.5 us | Avg= 6629.3 us | Max= 7921.2 us | CPU=1313.5 ms | chk=0x15040
+[TCP Reader 1] frames=300 | P50=13125.8 us | P95=13615.5 us | P99=13824.1 us | Avg=13125.8 us | Max=14205.5 us | CPU=1306.2 ms | chk=0x15040
+	Command being timed: "taskset -c 0-3 ./build-release/bench_shm_vs_tcp --config configs/bench_1080p_tcp.yaml --readers 2 --rate-hz 30 --frames 300 --warmup 20"
+	User time (seconds): 0.06
+	System time (seconds): 7.38
+	Percent of CPU this job got: 69%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:10.69
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 15696
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 6397
+	Voluntary context switches: 28178
+	Involuntary context switches: 256
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+>>> [Group 4] Pinned A76 Big Cores (CPU 4-7, p4=performance, p6=performance) - SHM
+=== ZeroFlow-Edge Transport Benchmark (SHM + UDS Zero-Copy) ===
+Topology: 1 Writer -> 2 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 300 frames
+[SHM Writer]   sent=320 (warmup=20) | dropped=0 | wall=10.67s | CPU=597.6 ms
+[SHM Reader 1] frames=300 | P50=   19.5 us | P95=   43.7 us | P99=   52.8 us | Avg=   23.0 us | Max=   61.0 us | CPU=3.4 ms | chk=0x15040
+[SHM Reader 0] frames=300 | P50=   17.2 us | P95=   39.7 us | P99=   45.5 us | Avg=   20.5 us | Max=   56.9 us | CPU=3.4 ms | chk=0x15040
+[SHM Audit]    leaked_slots=0 / 16
+	Command being timed: "taskset -c 4-7 ./build-release/bench_shm_vs_tcp --config configs/bench_1080p_shm.yaml --readers 2 --rate-hz 30 --frames 300 --warmup 20"
+	User time (seconds): 0.03
+	System time (seconds): 0.59
+	Percent of CPU this job got: 5%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:10.71
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 106716
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 26206
+	Voluntary context switches: 968
+	Involuntary context switches: 1
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+>>> [Group 4] Pinned A76 Big Cores (CPU 4-7, p4=performance, p6=performance) - TCP
+=== ZeroFlow-Edge Transport Benchmark (TCP Loopback Control Group) ===
+Topology: 1 Writer -> 2 Readers | Frame: 1920x1080 BGR24 (6.22 MB) | Rate: 30 Hz | Measured: 300 frames
+[TCP Writer]   sent=320 (warmup=20) | wall=10.67s | CPU=3313.0 ms
+[TCP Reader 0] frames=300 | P50= 4370.5 us | P95= 4447.8 us | P99= 4481.3 us | Avg= 4365.1 us | Max= 4519.8 us | CPU=573.0 ms | chk=0x15040
+[TCP Reader 1] frames=300 | P50= 8693.5 us | P95= 8849.8 us | P99= 8909.3 us | Avg= 8688.1 us | Max= 8935.0 us | CPU=588.3 ms | chk=0x15040
+	Command being timed: "taskset -c 4-7 ./build-release/bench_shm_vs_tcp --config configs/bench_1080p_tcp.yaml --readers 2 --rate-hz 30 --frames 300 --warmup 20"
+	User time (seconds): 1.10
+	System time (seconds): 3.37
+	Percent of CPU this job got: 41%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:10.68
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 15696
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 6392
+	Voluntary context switches: 30955
+	Involuntary context switches: 41
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
