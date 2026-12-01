@@ -169,4 +169,25 @@ if(ZEROFLOW_BUILD_TESTS)
     target_link_libraries(bench_shm_vs_tcp PRIVATE
         zeroflow_core
     )
+
+    add_executable(test_day8_fault_isolation
+        tests/unit/test_day8_fault_isolation.cpp
+    )
+    target_compile_definitions(test_day8_fault_isolation PRIVATE
+        ZEROFLOW_BIN_DIR="${CMAKE_BINARY_DIR}"
+    )
+    target_link_libraries(test_day8_fault_isolation PRIVATE
+        zeroflow_core
+        GTest::gtest_main
+    )
+    add_dependencies(test_day8_fault_isolation zf_dummy_source zf_dummy_sink)
+    add_test(NAME Day8FaultIsolationTest COMMAND test_day8_fault_isolation)
+    set_tests_properties(Day8FaultIsolationTest PROPERTIES TIMEOUT 25)
+
+    add_executable(slow_consumer_test
+        tests/benchmark/slow_consumer_test.cpp
+    )
+    target_link_libraries(slow_consumer_test PRIVATE
+        zeroflow_core
+    )
 endif()

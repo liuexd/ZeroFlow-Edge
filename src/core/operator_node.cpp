@@ -101,19 +101,49 @@ bool OperatorNode::publish_output(const std::string& output_port,
         return false;
     }
 
+    // 1. 取当前在线活跃订阅者与静态配置掩码的交集（离线/重启中的订阅者不占槽位）
+    uint32_t target_mask =
+        it->second.pub_port->active_subscriber_mask() & it->second.spec.subscriber_mask;
+
+    // 2. 慢消费者在途配额隔离：单订阅者未释放槽位达上限时，仅对该路执行 Drop-Newest
+    if (config_.max_inflight_per_subscriber > 0 && target_mask != 0) {
+        uint32_t scan = target_mask;
+        while (scan != 0) {
+            const uint32_t sub_id = static_cast<uint32_t>(__builtin_ctz(scan));
+            if (arena_->count_inflight_slots(sub_id) >= config_.max_inflight_per_subscriber) {
+                target_mask &= ~(1u << sub_id);
+                ++shed_slow_sub_frames_;
+            }
+            scan &= (scan - 1u);
+        }
+    }
+
+    // 若当前无任何健康可投递订阅者，commit_slot(mask=0) 会直接将槽位安全退回 kFree
     auto desc = arena_->commit_slot(slot.slot_index,
                                     payload_bytes,
-                                    it->second.spec.subscriber_mask,
+                                    target_mask,
                                     frame_seq,
                                     timestamp_us,
                                     width,
                                     height,
-                                    fmt);
+                                    fmt,
+                                    it->second.source_port_key);
     if (!desc.has_value()) {
         return false;
     }
 
-    it->second.pub_port->broadcast(*desc);
+    // 3. 按掩码发送 32B 描述符，对 EAGAIN/EPIPE 未送达的订阅者立即代为回滚引用计数
+    const ipc::BroadcastReport report =
+        it->second.pub_port->broadcast_to_mask(*desc, target_mask);
+
+    uint32_t failed = report.failed_mask;
+    while (failed != 0) {
+        const uint32_t sub_id = static_cast<uint32_t>(__builtin_ctz(failed));
+        arena_->release_slot(desc->slot_index, sub_id, desc->generation);
+        ++rolled_back_sends_;
+        failed &= (failed - 1u);
+    }
+
     return true;
 }
 
@@ -157,6 +187,7 @@ int OperatorNode::run() {
     for (const auto& out_spec : config_.outputs) {
         OutputBindingRuntime rt;
         rt.spec = out_spec;
+        rt.source_port_key = ipc::port_key_for_socket_path(out_spec.socket_path);
         rt.pub_port = std::make_unique<ipc::UdsPublisherPort>(out_spec.socket_path);
         if (!rt.pub_port->bind_and_listen()) {
             std::fprintf(stderr, "[%s] Failed to bind output socket '%s'\n",
@@ -175,7 +206,7 @@ int OperatorNode::run() {
     for (const auto& in_spec : config_.inputs) {
         InputBindingRuntime rt;
         rt.spec = in_spec;
-        rt.sub_port = std::make_unique<ipc::UdsSubscriberPort>(in_spec.socket_path);
+        rt.sub_port = std::make_unique<ipc::UdsSubscriberPort>(in_spec.socket_path, in_spec.subscriber_id);
         if (!rt.sub_port->connect_with_retry(config_.connect_timeout_ms, 10)) {
             std::fprintf(stderr, "[%s] Timeout connecting upstream '%s'\n",
                          config_.node_id.c_str(), in_spec.socket_path.c_str());

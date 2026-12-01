@@ -1,5 +1,5 @@
 #include "zeroflow/ipc/uds_channel.hpp"
-
+#include <algorithm>
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
@@ -29,12 +29,47 @@ bool set_nonblocking(int fd) noexcept {
     return fcntl(fd, F_SETFL, flags | O_NONBLOCK) == 0;
 }
 
+enum class SendResult {
+    kDelivered,
+    kWouldBlock,
+    kDisconnected,
+    kError,
+};
+
+SendResult send_descriptor(int fd, const SlotDescriptor& desc) noexcept {
+    ssize_t sent;
+    do {
+        sent = send(fd, &desc, sizeof(desc), MSG_NOSIGNAL | MSG_DONTWAIT);
+    } while (sent < 0 && errno == EINTR);
+
+    if (sent == static_cast<ssize_t>(sizeof(desc))) {
+        return SendResult::kDelivered;
+    }
+    if (sent < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+        return SendResult::kWouldBlock;
+    }
+    if (sent < 0 && (errno == EPIPE || errno == ECONNRESET)) {
+        return SendResult::kDisconnected;
+    }
+    return SendResult::kError;
+}
+
 }  // namespace
 
 std::string make_port_socket_path(const std::string& pipeline_name,
                                   const std::string& node_id,
                                   const std::string& port_name) {
     return "/tmp/zf_" + pipeline_name + "_" + node_id + "_" + port_name + ".sock";
+}
+
+uint64_t port_key_for_socket_path(const std::string& socket_path) noexcept {
+    // FNV-1a gives the same key in the Coordinator and separately exec'd nodes.
+    uint64_t hash = 14695981039346656037ULL;
+    for (unsigned char ch : socket_path) {
+        hash ^= ch;
+        hash *= 1099511628211ULL;
+    }
+    return hash == 0 ? 1 : hash;
 }
 
 UdsPublisherPort::UdsPublisherPort(std::string socket_path)
@@ -78,12 +113,12 @@ bool UdsPublisherPort::bind_and_listen() noexcept {
 }
 
 void UdsPublisherPort::close_all() noexcept {
-    for (int cfd : client_fds_) {
-        if (cfd >= 0) {
-            close(cfd);
+    for (auto& c : clients_) {
+        if (c.fd >= 0) {
+            close(c.fd);
         }
     }
-    client_fds_.clear();
+    clients_.clear();
 
     if (listen_fd_ >= 0) {
         close(listen_fd_);
@@ -94,53 +129,179 @@ void UdsPublisherPort::close_all() noexcept {
     }
 }
 
-void UdsPublisherPort::accept_pending_clients() noexcept {
-    if (listen_fd_ < 0) {
-        return;
-    }
+void UdsPublisherPort::compact_clients() noexcept {
+    clients_.erase(std::remove_if(clients_.begin(), clients_.end(),
+                                  [](const ClientEntry& client) { return client.fd < 0; }),
+                   clients_.end());
+}
 
+void UdsPublisherPort::complete_pending_handshakes() noexcept {
+    for (auto& client : clients_) {
+        if (client.fd < 0 || client.handshake_done) {
+            continue;
+        }
+
+        SubscriberHello hello{};
+        ssize_t received;
+        do {
+            received = recv(client.fd, &hello, sizeof(hello), MSG_DONTWAIT | MSG_TRUNC);
+        } while (received < 0 && errno == EINTR);
+
+        if (received < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            continue;
+        }
+        if (received != static_cast<ssize_t>(sizeof(hello)) ||
+            hello.magic != kSubscriberHelloMagic ||
+            (hello.subscriber_id >= kMaxUdsSubscribers &&
+             hello.subscriber_id != kUnassignedSubscriberId)) {
+            close(client.fd);
+            client.fd = -1;
+            continue;
+        }
+
+        if (hello.subscriber_id < kMaxUdsSubscribers) {
+            for (auto& old : clients_) {
+                if (old.fd >= 0 && old.handshake_done &&
+                    old.subscriber_id == hello.subscriber_id) {
+                    close(old.fd);
+                    old.fd = -1;
+                }
+            }
+        }
+
+        client.subscriber_id = hello.subscriber_id;
+        client.handshake_done = true;
+    }
+}
+
+uint32_t UdsPublisherPort::prune_disconnected_clients() noexcept {
+    uint32_t disconnected = 0;
+    for (auto& client : clients_) {
+        if (client.fd < 0 || !client.handshake_done) {
+            continue;
+        }
+
+        char probe{};
+        ssize_t received;
+        do {
+            received = recv(client.fd, &probe, sizeof(probe), MSG_PEEK | MSG_DONTWAIT);
+        } while (received < 0 && errno == EINTR);
+
+        if (received < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            continue;
+        }
+        // The subscriber sends no further packets after the hello.
+        if (client.subscriber_id < kMaxUdsSubscribers) {
+            disconnected |= uint32_t{1} << client.subscriber_id;
+        }
+        close(client.fd);
+        client.fd = -1;
+    }
+    return disconnected;
+}
+
+uint32_t UdsPublisherPort::refresh_clients() noexcept {
+    if (listen_fd_ < 0) {
+        return 0;
+    }
     while (true) {
-        const int cfd = accept4(listen_fd_, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
-        if (cfd < 0) {
+        const int fd = accept4(listen_fd_, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
+        if (fd < 0) {
             if (errno == EINTR) {
                 continue;
             }
-            // EAGAIN / EWOULDBLOCK 表示当前已无挂起连接
             break;
         }
-        client_fds_.push_back(cfd);
+        clients_.push_back(ClientEntry{fd});
     }
+
+    complete_pending_handshakes();
+    const uint32_t disconnected = prune_disconnected_clients();
+    compact_clients();
+    return disconnected;
+}
+
+void UdsPublisherPort::accept_pending_clients() noexcept {
+    (void)refresh_clients();
+}
+
+std::size_t UdsPublisherPort::client_count() const noexcept {
+    return static_cast<std::size_t>(std::count_if(
+        clients_.begin(), clients_.end(),
+        [](const ClientEntry& client) { return client.handshake_done; }));
+}
+
+uint32_t UdsPublisherPort::active_subscriber_mask() noexcept {
+    accept_pending_clients();
+    uint32_t mask = 0;
+    for (const auto& client : clients_) {
+        if (client.handshake_done && client.subscriber_id < kMaxUdsSubscribers) {
+            mask |= uint32_t{1} << client.subscriber_id;
+        }
+    }
+    return mask;
 }
 
 uint32_t UdsPublisherPort::broadcast(const SlotDescriptor& desc) noexcept {
     accept_pending_clients();
 
     uint32_t delivered = 0;
-    std::size_t idx = 0;
-    while (idx < client_fds_.size()) {
-        const int cfd = client_fds_[idx];
-        const ssize_t sent =
-            send(cfd, &desc, sizeof(desc), MSG_NOSIGNAL | MSG_DONTWAIT);
-        if (sent == static_cast<ssize_t>(sizeof(desc))) {
-            ++delivered;
-            ++idx;
-        } else if (sent < 0 && errno == EINTR) {
+    for (auto& client : clients_) {
+        if (!client.handshake_done) {
             continue;
-        } else if (sent < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-            // 单路下游发送缓冲区满，保留连接但跳过本帧
-            ++idx;
-        } else {
-            // 下游已断开 (EPIPE / ECONNRESET)，安全关闭并从活跃列表剔除
-            close(cfd);
-            client_fds_[idx] = client_fds_.back();
-            client_fds_.pop_back();
+        }
+
+        const SendResult result = send_descriptor(client.fd, desc);
+        if (result == SendResult::kDelivered) {
+            ++delivered;
+        } else if (result != SendResult::kWouldBlock) {
+            close(client.fd);
+            client.fd = -1;
         }
     }
+
+    compact_clients();
     return delivered;
 }
 
-UdsSubscriberPort::UdsSubscriberPort(std::string socket_path)
-    : socket_path_(std::move(socket_path)) {}
+BroadcastReport UdsPublisherPort::broadcast_to_mask(const SlotDescriptor& desc,
+                                                     uint32_t target_mask) noexcept {
+    BroadcastReport report{};
+    report.disconnected_mask = refresh_clients() & target_mask;
+    uint32_t delivered_mask = 0;
+
+    for (auto& client : clients_) {
+        if (!client.handshake_done || client.subscriber_id >= kMaxUdsSubscribers) {
+            continue;
+        }
+        const uint32_t bit = uint32_t{1} << client.subscriber_id;
+        if ((target_mask & bit) == 0) {
+            continue;
+        }
+
+        const SendResult result = send_descriptor(client.fd, desc);
+        if (result == SendResult::kDelivered) {
+            delivered_mask |= bit;
+            ++report.delivered_count;
+        } else if (result == SendResult::kWouldBlock) {
+            report.eagain_mask |= bit;
+        } else {
+            if (result == SendResult::kDisconnected) {
+                report.disconnected_mask |= bit;
+            }
+            close(client.fd);
+            client.fd = -1;
+        }
+    }
+
+    compact_clients();
+    report.failed_mask = target_mask & ~delivered_mask;
+    report.disconnected_mask &= report.failed_mask & ~report.eagain_mask;
+    return report;
+}
+
+UdsSubscriberPort::UdsSubscriberPort(std::string socket_path, uint32_t subscriber_id)
+    : socket_path_(std::move(socket_path)), subscriber_id_(subscriber_id) {}
 
 UdsSubscriberPort::~UdsSubscriberPort() {
     close_fd();
@@ -165,7 +326,13 @@ bool UdsSubscriberPort::connect_with_retry(uint32_t timeout_ms,
         }
 
         if (connect(fd, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) == 0) {
-            if (!set_nonblocking(fd)) {
+            // 连接建立后立即发送 8B 身份握手包，将 fd 与 subscriber_id 绑定
+            const SubscriberHello hello{kSubscriberHelloMagic, subscriber_id_};
+            ssize_t sent;
+            do {
+                sent = send(fd, &hello, sizeof(hello), MSG_NOSIGNAL);
+            } while (sent < 0 && errno == EINTR);
+            if (sent != static_cast<ssize_t>(sizeof(hello)) || !set_nonblocking(fd)) {
                 close(fd);
                 return false;
             }
@@ -195,7 +362,7 @@ RecvStatus UdsSubscriberPort::recv_descriptor(SlotDescriptor& out_desc) noexcept
     }
 
     while (true) {
-        const ssize_t n = recv(sock_fd_, &out_desc, sizeof(out_desc), MSG_DONTWAIT);
+        const ssize_t n = recv(sock_fd_, &out_desc, sizeof(out_desc), MSG_DONTWAIT | MSG_TRUNC);
         if (n == static_cast<ssize_t>(sizeof(out_desc))) {
             return RecvStatus::kOk;
         }

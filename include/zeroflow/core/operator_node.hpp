@@ -33,6 +33,7 @@ struct NodeRuntimeConfig {
     uint32_t connect_timeout_ms{2000};
     std::vector<InputEndpointSpec> inputs;
     std::vector<OutputEndpointSpec> outputs;
+    uint32_t max_inflight_per_subscriber{2};
 };
 
 class OperatorNode {
@@ -48,6 +49,10 @@ public:
 
     void request_stop() noexcept {
         stop_requested_.store(true, std::memory_order_release);
+    }
+    [[nodiscard]] uint64_t rolled_back_sends() const noexcept { return rolled_back_sends_; }
+    [[nodiscard]] uint64_t shed_slow_subscriber_frames() const noexcept {
+        return shed_slow_sub_frames_;
     }
 
 protected:
@@ -85,6 +90,7 @@ private:
     struct OutputBindingRuntime {
         OutputEndpointSpec spec;
         std::unique_ptr<ipc::UdsPublisherPort> pub_port;
+        uint64_t source_port_key{0};
     };
 
     bool setup_signal_fd() noexcept;
@@ -98,6 +104,8 @@ private:
     std::vector<InputBindingRuntime> input_runtimes_;
     std::unordered_map<int, std::size_t> fd_to_input_idx_;
     std::unordered_map<std::string, OutputBindingRuntime> output_runtimes_;
+    uint64_t rolled_back_sends_{0};
+    uint64_t shed_slow_sub_frames_{0};
 
     int epoll_fd_{-1};
     int signal_fd_{-1};

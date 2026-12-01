@@ -43,7 +43,10 @@ struct alignas(64) SlotMeta {
     uint32_t              reserved_pad{0};
     std::atomic<uint64_t> lease_timestamp_ns{0};
     uint64_t              payload_capacity{0};
-    uint64_t              reserved[3]{0, 0, 0};
+    // Scoped publications use one atomic word for the generation and outstanding bits.
+    std::atomic<uint64_t> delivery_claims{0};
+    std::atomic<uint64_t> source_port_key{0};
+    uint64_t              reserved{0};
 };
 
 static_assert(sizeof(SlotMeta) == 64, "SlotMeta must occupy exactly 64 bytes");
@@ -185,6 +188,11 @@ public:
 
     [[nodiscard]] bool init() noexcept;
     void destroy_backing_shm() noexcept;
+    // 统计当前处于 kFree 状态的空闲槽位数
+    [[nodiscard]] uint32_t count_free_slots() const noexcept;
+
+    // 统计指定 subscriber_id 当前在 kReady 槽位中尚未释放的在途槽位数
+    [[nodiscard]] uint32_t count_inflight_slots(uint32_t subscriber_id) const noexcept;
 
     [[nodiscard]] std::optional<WritableSlot> allocate_slot() noexcept override;
     [[nodiscard]] std::optional<SlotDescriptor> commit_slot(
@@ -196,10 +204,26 @@ public:
         uint16_t width,
         uint16_t height,
         PixelFormat fmt) noexcept override;
+    [[nodiscard]] std::optional<SlotDescriptor> commit_slot(
+        uint32_t slot_index,
+        uint32_t payload_bytes,
+        uint32_t subscriber_mask,
+        uint64_t frame_seq,
+        uint64_t timestamp_us,
+        uint16_t width,
+        uint16_t height,
+        PixelFormat fmt,
+        uint64_t source_port_key) noexcept;
+
     [[nodiscard]] std::optional<ReadOnlySlot> acquire_slot(
         const SlotDescriptor& desc,
         uint32_t subscriber_id) noexcept override;
     void release_slot(uint32_t slot_index, uint32_t subscriber_id) noexcept override;
+    bool release_slot(uint32_t slot_index, uint32_t subscriber_id, uint32_t generation) noexcept;
+    bool release_slot_for_port(uint32_t slot_index,
+                               uint32_t subscriber_id,
+                               uint64_t source_port_key) noexcept;
+
 
     [[nodiscard]] uint32_t slot_count() const noexcept override { return slot_count_; }
     [[nodiscard]] std::size_t slot_capacity() const noexcept override { return slot_capacity_; }

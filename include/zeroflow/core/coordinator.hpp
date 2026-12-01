@@ -19,6 +19,9 @@ struct CoordinatorOptions {
     uint32_t max_run_duration_ms{0};       // >0 时到达时长后自动触发优雅停机
     uint32_t shutdown_grace_ms{1500};      // SIGTERM 优雅(grace)退出等待上限，超时转 SIGKILL
     uint32_t socket_ready_timeout_ms{800}; // 等待上游 .sock 绑定的最长时间
+    uint32_t restart_backoff_base_ms{50};
+    uint32_t restart_backoff_max_ms{1000};
+    uint32_t healthy_uptime_reset_ms{5000};
 };
 
 //总控进程/协调器：
@@ -50,12 +53,18 @@ private:
         std::vector<OutputEndpointSpec> resolved_outputs;
         pid_t pid{-1};
         uint32_t restart_count{0};
+        uint64_t last_spawn_ns{0};
+        uint64_t restart_at_ns{0};
+        uint32_t consecutive_fast_crashes{0};
     };
 
     bool prepare_managed_nodes(const DagValidationResult& dag_res);
     bool spawn_node(ManagedNode& node);
     void wait_for_node_sockets(const ManagedNode& node) const noexcept;
     void handle_sigchld();
+    void schedule_restart(ManagedNode& node, uint64_t now_ns) noexcept;
+    void restart_due_nodes();
+    [[nodiscard]] uint64_t next_restart_ns() const noexcept;
     void reclaim_orphan_slots(pid_t dead_pid, const ManagedNode& node) noexcept;
     void shutdown_all_children();
     void cleanup_files_and_fds() noexcept;

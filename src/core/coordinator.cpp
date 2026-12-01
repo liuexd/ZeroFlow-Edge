@@ -1,5 +1,6 @@
 #include "zeroflow/core/coordinator.hpp"
 
+#include <algorithm>
 #include <cerrno>
 #include <csignal>
 #include <cstdio>
@@ -9,12 +10,19 @@
 #include <sys/timerfd.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <unordered_set>
 #include <utility>
 
 #include "zeroflow/common/clock.hpp"
 #include "zeroflow/ipc/uds_channel.hpp"
 
 namespace zeroflow::core {
+namespace {
+
+constexpr uint64_t kNsPerMs = 1000000ULL;
+constexpr int kMaxEventWaitMs = 100;
+
+}  // namespace
 
 Coordinator::Coordinator(PipelineConfig config, CoordinatorOptions opts)
     : config_(std::move(config)), opts_(opts) {}
@@ -38,6 +46,7 @@ bool Coordinator::prepare_managed_nodes(const DagValidationResult& dag_res) {
 
     nodes_.clear();
     nodes_.reserve(dag_res.topo_order.size());
+    std::unordered_set<uint64_t> output_port_keys;
 
     for (const auto& node_id : dag_res.topo_order) {
         ManagedNode mn;
@@ -58,6 +67,11 @@ bool Coordinator::prepare_managed_nodes(const DagValidationResult& dag_res) {
             ep.socket_path =
                 ipc::make_port_socket_path(config_.pipeline_name, mn.spec.id, out_port);
             ep.subscriber_mask = mask_map.at(mn.spec.id + "/" + out_port);
+            if (!output_port_keys.insert(ipc::port_key_for_socket_path(ep.socket_path)).second) {
+                std::fprintf(stderr, "[Coordinator] Duplicate output port key for '%s'\n",
+                             ep.socket_path.c_str());
+                return false;
+            }
             mn.resolved_outputs.push_back(std::move(ep));
         }
 
@@ -132,11 +146,11 @@ bool Coordinator::spawn_node(ManagedNode& node) {
     }
 
     node.pid = pid;
+    node.last_spawn_ns = common::now_monotonic_ns();
     std::printf("[Coordinator] Spawned node '%s' (PID=%d, exec=%s)\n",
                 node.spec.id.c_str(), pid, node.spec.executable.c_str());
     std::fflush(stdout);
 
-    wait_for_node_sockets(node);
     return true;
 }
 
@@ -165,24 +179,10 @@ void Coordinator::reclaim_orphan_slots(pid_t dead_pid, const ManagedNode& node) 
             continue;
         }
 
-        // 2. 若崩溃进程作为订阅者持有 kReady 槽位，按其 subscriber_id 精准剥离计数，绝不误伤旁路消费者
         if (st == static_cast<uint32_t>(ipc::SlotState::kReady)) {
             for (const auto& in_ep : node.resolved_inputs) {
-                const uint32_t bit = (1u << in_ep.subscriber_id);
-                const uint32_t prev_mask =
-                    meta.subscriber_mask.fetch_and(~bit, std::memory_order_acq_rel);
-                if ((prev_mask & bit) != 0) {
-                    const uint32_t prev_ref =
-                        meta.ref_count.fetch_sub(1, std::memory_order_acq_rel);
-                    if (prev_ref == 1) {
-                        meta.state.store(static_cast<uint32_t>(ipc::SlotState::kReclaiming),
-                                         std::memory_order_acq_rel);
-                        meta.writer_pid.store(0, std::memory_order_relaxed);
-                        meta.lease_timestamp_ns.store(0, std::memory_order_relaxed);
-                        meta.generation.fetch_add(1, std::memory_order_acq_rel);
-                        meta.state.store(static_cast<uint32_t>(ipc::SlotState::kFree),
-                                         std::memory_order_release);
-                    }
+                if (arena_->release_slot_for_port(
+                        i, in_ep.subscriber_id, ipc::port_key_for_socket_path(in_ep.socket_path))) {
                     ++reclaimed;
                 }
             }
@@ -201,6 +201,9 @@ void Coordinator::handle_sigchld() {
     while (true) {
         int status = 0;
         const pid_t dead_pid = waitpid(-1, &status, WNOHANG);
+        if (dead_pid < 0 && errno == EINTR) {
+            continue;
+        }
         if (dead_pid <= 0) {
             break;
         }
@@ -240,12 +243,49 @@ void Coordinator::handle_sigchld() {
         }
 
         if (should_restart) {
-            usleep(50000);  // 50ms 退避防狂刷拉起
-            if (spawn_node(node)) {
-                pid_to_node_idx_[node.pid] = idx;
-                node.restart_count += 1;
-                total_restarts_ += 1;
+            const uint64_t now_ns = common::now_monotonic_ns();
+            const uint64_t uptime_ms = (now_ns - node.last_spawn_ns) / kNsPerMs;
+            if (uptime_ms >= opts_.healthy_uptime_reset_ms) {
+                node.consecutive_fast_crashes = 0;
             }
+            schedule_restart(node, now_ns);
+        }
+    }
+}
+
+void Coordinator::schedule_restart(ManagedNode& node, uint64_t now_ns) noexcept {
+    const uint32_t exponent = std::min(node.consecutive_fast_crashes, 32u);
+    const uint64_t delay_ms = std::min(uint64_t{opts_.restart_backoff_base_ms} << exponent,
+                                       uint64_t{opts_.restart_backoff_max_ms});
+    node.consecutive_fast_crashes = std::min(exponent + 1u, 32u);
+    node.restart_at_ns = now_ns + delay_ms * kNsPerMs;
+}
+
+uint64_t Coordinator::next_restart_ns() const noexcept {
+    uint64_t next = 0;
+    for (const auto& node : nodes_) {
+        if (node.restart_at_ns != 0 && (next == 0 || node.restart_at_ns < next)) {
+            next = node.restart_at_ns;
+        }
+    }
+    return next;
+}
+
+void Coordinator::restart_due_nodes() {
+    const uint64_t now_ns = common::now_monotonic_ns();
+    for (std::size_t idx = 0; idx < nodes_.size(); ++idx) {
+        auto& node = nodes_[idx];
+        if (node.restart_at_ns == 0 || node.restart_at_ns > now_ns) {
+            continue;
+        }
+
+        node.restart_at_ns = 0;
+        if (spawn_node(node)) {
+            pid_to_node_idx_[node.pid] = idx;
+            ++node.restart_count;
+            ++total_restarts_;
+        } else {
+            schedule_restart(node, common::now_monotonic_ns());
         }
     }
 }
@@ -412,6 +452,7 @@ int Coordinator::run() {
             return 4;
         }
         pid_to_node_idx_[nodes_[i].pid] = i;
+        wait_for_node_sockets(nodes_[i]);
     }
 
     std::printf("[Coordinator] Pipeline '%s' running with %zu worker processes.\n",
@@ -423,12 +464,19 @@ int Coordinator::run() {
     struct epoll_event events[kMaxEvents];
 
     while (!stop_requested_.load(std::memory_order_acquire)) {
-        // 若所有子进程均已退出且不再重启，自动结束守护循环
-        if (pid_to_node_idx_.empty()) {
+        const uint64_t restart_ns = next_restart_ns();
+        if (pid_to_node_idx_.empty() && restart_ns == 0) {
             break;
         }
 
-        const int nfds = epoll_wait(epoll_fd_, events, kMaxEvents, 100);
+        int wait_ms = kMaxEventWaitMs;
+        if (restart_ns != 0) {
+            const uint64_t now_ns = common::now_monotonic_ns();
+            const uint64_t remaining_ns = restart_ns > now_ns ? restart_ns - now_ns : 0;
+            const uint64_t remaining_ms = (remaining_ns + kNsPerMs - 1) / kNsPerMs;
+            wait_ms = static_cast<int>(std::min(remaining_ms, uint64_t{kMaxEventWaitMs}));
+        }
+        const int nfds = epoll_wait(epoll_fd_, events, kMaxEvents, wait_ms);
         if (nfds < 0) {
             if (errno == EINTR) {
                 continue;
@@ -458,6 +506,9 @@ int Coordinator::run() {
                 std::fflush(stdout);
                 stop_requested_.store(true, std::memory_order_release);
             }
+        }
+        if (!stop_requested_.load(std::memory_order_acquire)) {
+            restart_due_nodes();
         }
     }
 
