@@ -95,6 +95,13 @@ target_link_libraries(zf_dummy_sink PRIVATE
     zeroflow_core
 )
 
+add_executable(zf_ppm_sink
+    src/nodes/zf_ppm_sink_main.cpp
+)
+target_link_libraries(zf_ppm_sink PRIVATE
+    zeroflow_core
+)
+
 if(ZEROFLOW_BUILD_TESTS)
     enable_testing()
     find_package(GTest REQUIRED)

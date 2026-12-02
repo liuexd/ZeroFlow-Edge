@@ -1,0 +1,27 @@
+pipeline_name: capture_day11_verify
+
+shm_pool:
+  pool_name: zeroflow_capture_1080p
+  slot_count: 16
+  slot_size_mb: 8
+
+nodes:
+  - id: capture
+    executable: ./build-release/zf_capture_node
+    restart_policy: always
+    outputs:
+      - raw_frame
+    params:
+      input: "assets/test_1080p30.mp4"
+      fps: "30"
+      max_inflight: "0"
+
+  - id: ppm_sink
+    executable: ./build-release/zf_ppm_sink
+    restart_policy: always
+    inputs:
+      in_frame: capture/raw_frame
+    outputs: []
+    params:
+      save_ppm: "/tmp/zf_day11_sample.ppm"
+      save_frame_idx: "30"
