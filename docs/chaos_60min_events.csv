@@ -1,0 +1,15 @@
+elapsed_sec,target_node,old_pid,new_pid,recovery_ms,status
+278,reader_a,3858,10581,91.1,OK
+562,reader_b,3859,17456,73.8,OK
+853,reader_b,17456,24442,94.6,OK
+1085,reader_b,24442,30022,79.8,OK
+1354,reader_b,30022,36437,86.0,OK
+1639,reader_b,36437,43344,73.1,OK
+1926,reader_b,43344,50203,78.6,OK
+2129,reader_a,10581,55115,94.0,OK
+2404,reader_b,50203,61710,94.3,OK
+2585,reader_a,55115,66072,76.5,OK
+2864,reader_b,61710,72797,79.7,OK
+3129,reader_a,66072,79186,74.8,OK
+3339,reader_a,79186,84240,94.2,OK
+3583,reader_a,84240,90111,73.1,OK

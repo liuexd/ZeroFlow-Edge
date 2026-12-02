@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "zeroflow/common/unique_fd.hpp"
 #include "zeroflow/ipc/shm_arena.hpp"
 #include "zeroflow/ipc/uds_channel.hpp"
 
@@ -107,9 +108,9 @@ private:
     uint64_t rolled_back_sends_{0};
     uint64_t shed_slow_sub_frames_{0};
 
-    int epoll_fd_{-1};
-    int signal_fd_{-1};
-    int timer_fd_{-1};
+    common::UniqueFd epoll_fd_;
+    common::UniqueFd signal_fd_;
+    common::UniqueFd timer_fd_;
 };
 
 }  // namespace zeroflow::core

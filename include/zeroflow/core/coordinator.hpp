@@ -12,6 +12,7 @@
 #include "zeroflow/core/node_cli.hpp"
 #include "zeroflow/core/pipeline_config.hpp"
 #include "zeroflow/ipc/shm_arena.hpp"
+#include "zeroflow/common/unique_fd.hpp"
 
 namespace zeroflow::core {
 
@@ -77,9 +78,9 @@ private:
     std::vector<ManagedNode> nodes_;  // 严格按 topo_order 排列
     std::unordered_map<pid_t, std::size_t> pid_to_node_idx_;
 
-    int epoll_fd_{-1};
-    int signal_fd_{-1};
-    int duration_timer_fd_{-1};
+    common::UniqueFd epoll_fd_;
+    common::UniqueFd signal_fd_;
+    common::UniqueFd duration_timer_fd_;
 
     uint64_t total_restarts_{0};
     uint64_t total_reclaimed_slots_{0};

@@ -1,0 +1,74 @@
+==1725== Memcheck, a memory error detector
+==1725== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==1725== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==1725== Command: ./build-valgrind/zf_coordinator --config /tmp/valgrind_diamond.yaml
+==1725== 
+[Coordinator] Spawned node 'dummy_source' (PID=1730, exec=./build-valgrind/zf_dummy_source)
+==1730== Memcheck, a memory error detector
+==1730== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==1730== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==1730== Command: ./build-valgrind/zf_dummy_source --pipeline dummy_diamond_demo --pool zeroflow_dummy_diamond --node-id dummy_source --output raw_frame:/tmp/zf_dummy_diamond_demo_dummy_source_raw_frame.sock:3 --param payload_bytes=65536 --param fps=60
+==1730== 
+[Coordinator] Spawned node 'dummy_transform' (PID=1734, exec=./build-valgrind/zf_dummy_transform)
+==1734== Memcheck, a memory error detector
+==1734== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==1734== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==1734== Command: ./build-valgrind/zf_dummy_transform --pipeline dummy_diamond_demo --pool zeroflow_dummy_diamond --node-id dummy_transform --input in_frame:/tmp/zf_dummy_diamond_demo_dummy_source_raw_frame.sock:0 --output det_event:/tmp/zf_dummy_diamond_demo_dummy_transform_det_event.sock:1
+==1734== 
+[Coordinator] Spawned node 'dummy_sink' (PID=1735, exec=./build-valgrind/zf_dummy_sink)
+[Coordinator] Pipeline 'dummy_diamond_demo' running with 3 worker processes.
+==1735== Memcheck, a memory error detector
+==1735== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==1735== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==1735== Command: ./build-valgrind/zf_dummy_sink --pipeline dummy_diamond_demo --pool zeroflow_dummy_diamond --node-id dummy_sink --input in_frame:/tmp/zf_dummy_diamond_demo_dummy_source_raw_frame.sock:1 --input in_event:/tmp/zf_dummy_diamond_demo_dummy_transform_det_event.sock:0
+==1735== 
+
+[Coordinator] Received signal 2, shutting down pipeline...
+[dummy_source] Stopped: published=3587, dropped=0
+[dummy_sink] Stopped: frames=3544, events=3484, crc_errors=0
+[dummy_transform] Stopped: processed=3587, crc_errors=0
+==1730== 
+==1730== FILE DESCRIPTORS: 3 open (3 std) at exit.
+==1730== 
+==1730== HEAP SUMMARY:
+==1730==     in use at exit: 0 bytes in 0 blocks
+==1730==   total heap usage: 22 allocs, 22 frees, 143,491 bytes allocated
+==1730== 
+==1730== All heap blocks were freed -- no leaks are possible
+==1730== 
+==1730== For lists of detected and suppressed errors, rerun with: -s
+==1730== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+==1734== 
+==1734== FILE DESCRIPTORS: 3 open (3 std) at exit.
+==1734== 
+==1734== HEAP SUMMARY:
+==1734==     in use at exit: 0 bytes in 0 blocks
+==1734==   total heap usage: 25 allocs, 25 frees, 78,203 bytes allocated
+==1734== 
+==1734== All heap blocks were freed -- no leaks are possible
+==1734== 
+==1734== For lists of detected and suppressed errors, rerun with: -s
+==1734== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+==1735== 
+==1735== FILE DESCRIPTORS: 3 open (3 std) at exit.
+==1735== 
+==1735== HEAP SUMMARY:
+==1735==     in use at exit: 0 bytes in 0 blocks
+==1735==   total heap usage: 25 allocs, 25 frees, 78,199 bytes allocated
+==1735== 
+==1735== All heap blocks were freed -- no leaks are possible
+==1735== 
+==1735== For lists of detected and suppressed errors, rerun with: -s
+==1735== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+[Coordinator] Shutdown complete. All SHM and UDS resources cleaned.
+==1725== 
+==1725== FILE DESCRIPTORS: 3 open (3 std) at exit.
+==1725== 
+==1725== HEAP SUMMARY:
+==1725==     in use at exit: 0 bytes in 0 blocks
+==1725==   total heap usage: 979 allocs, 979 frees, 165,598 bytes allocated
+==1725== 
+==1725== All heap blocks were freed -- no leaks are possible
+==1725== 
+==1725== For lists of detected and suppressed errors, rerun with: -s
+==1725== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

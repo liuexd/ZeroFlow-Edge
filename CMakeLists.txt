@@ -191,3 +191,28 @@ if(ZEROFLOW_BUILD_TESTS)
         zeroflow_core
     )
 endif()
+
+# Day 10-13 流媒体算子（自动检测 FFmpeg 开发库，缺失时跳过以不阻塞底座构建）
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+    pkg_check_modules(FFMPEG QUIET IMPORTED_TARGET
+        libavformat
+        libavcodec
+        libavutil
+        libswscale
+    )
+endif()
+
+if(FFMPEG_FOUND)
+    message(STATUS "ZeroFlow-Edge: FFmpeg FOUND -> building zf_capture_node")
+    add_executable(zf_capture_node
+        nodes/capture_node/ffmpeg_file_backend.cpp
+        nodes/capture_node/zf_capture_main.cpp
+    )
+    target_link_libraries(zf_capture_node PRIVATE
+        zeroflow_core
+        PkgConfig::FFMPEG
+    )
+else()
+    message(STATUS "ZeroFlow-Edge: FFmpeg dev libs NOT found -> skipping media nodes")
+endif()

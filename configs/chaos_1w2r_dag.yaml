@@ -1,0 +1,34 @@
+pipeline_name: chaos_1w2r_demo
+
+shm_pool:
+  pool_name: zeroflow_chaos_1w2r
+  slot_count: 16
+  slot_size_mb: 2
+
+nodes:
+  - id: dummy_source
+    executable: ./build-release/zf_dummy_source
+    restart_policy: always
+    outputs:
+      - raw_frame
+    params:
+      fps: "30"
+      payload_bytes: "65536"
+
+  - id: reader_a
+    executable: ./build-release/zf_dummy_sink
+    restart_policy: always
+    inputs:
+      in_frame: dummy_source/raw_frame
+    outputs: []
+    params:
+      first_frame_file: "/tmp/zf_chaos_reader_a_first_frame.txt"
+
+  - id: reader_b
+    executable: ./build-release/zf_dummy_sink
+    restart_policy: always
+    inputs:
+      in_frame: dummy_source/raw_frame
+    outputs: []
+    params:
+      first_frame_file: "/tmp/zf_chaos_reader_b_first_frame.txt"

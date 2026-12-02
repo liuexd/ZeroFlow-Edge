@@ -1,0 +1,27 @@
+=== Starting ZeroFlow-Edge Chaos Test ===
+Duration=3600s | KillInterval=180~300s | Sample=10s | BinDir=./build-release
+[t=278s] kill -9 reader_a (old=3858 -> new=10581) | recovery=91.1 ms | OK
+[t=562s] kill -9 reader_b (old=3859 -> new=17456) | recovery=73.8 ms | OK
+[t=853s] kill -9 reader_b (old=17456 -> new=24442) | recovery=94.6 ms | OK
+[t=1085s] kill -9 reader_b (old=24442 -> new=30022) | recovery=79.8 ms | OK
+[t=1354s] kill -9 reader_b (old=30022 -> new=36437) | recovery=86.0 ms | OK
+[t=1639s] kill -9 reader_b (old=36437 -> new=43344) | recovery=73.1 ms | OK
+[t=1926s] kill -9 reader_b (old=43344 -> new=50203) | recovery=78.6 ms | OK
+[t=2129s] kill -9 reader_a (old=10581 -> new=55115) | recovery=94.0 ms | OK
+[t=2404s] kill -9 reader_b (old=50203 -> new=61710) | recovery=94.3 ms | OK
+[t=2585s] kill -9 reader_a (old=55115 -> new=66072) | recovery=76.5 ms | OK
+[t=2864s] kill -9 reader_b (old=61710 -> new=72797) | recovery=79.7 ms | OK
+[t=3129s] kill -9 reader_a (old=66072 -> new=79186) | recovery=74.8 ms | OK
+[t=3339s] kill -9 reader_a (old=79186 -> new=84240) | recovery=94.2 ms | OK
+[t=3583s] kill -9 reader_a (old=84240 -> new=90111) | recovery=73.1 ms | OK
+
+=== Chaos Test Audit Summary ===
+Total kill -9 injections : 14 (OK=14, TIMEOUT=0)
+Recovery latency (ms)    : min=73.1, avg=83.1, max=94.6
+
+Per-role VmRSS & FD stability (steady-state skips first 30s if available):
+  coordinator    | VmRSS: 3472 -> 3476 kB (delta=+0.00 MB) | FDs: start=5, max=5, end=5
+  dummy_source   | VmRSS: 3336 -> 3336 kB (delta=+0.00 MB) | FDs: start=9, max=9, end=9
+  reader_a       | VmRSS: 1676 -> 1672 kB (delta=-0.00 MB) | FDs: start=6, max=6, end=6
+  reader_b       | VmRSS: 1668 -> 1672 kB (delta=+0.00 MB) | FDs: start=6, max=6, end=6
+IPC Cleanup Audit        : PASS (zero leaked SHM or UDS files)

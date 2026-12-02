@@ -1,0 +1,40 @@
+[Coordinator] Spawned node 'dummy_source' (PID=3857, exec=./build-release/zf_dummy_source)
+[Coordinator] Spawned node 'reader_a' (PID=3858, exec=./build-release/zf_dummy_sink)
+[Coordinator] Spawned node 'reader_b' (PID=3859, exec=./build-release/zf_dummy_sink)
+[Coordinator] Pipeline 'chaos_1w2r_3849' running with 3 worker processes.
+[Coordinator] Node 'reader_a' (PID=3858) killed by signal 9
+[Coordinator] Spawned node 'reader_a' (PID=10581, exec=./build-release/zf_dummy_sink)
+[Coordinator] Node 'reader_b' (PID=3859) killed by signal 9
+[Coordinator] Reclaimed 1 orphan slot ref(s) from dead PID=3859 ('reader_b')
+[Coordinator] Spawned node 'reader_b' (PID=17456, exec=./build-release/zf_dummy_sink)
+[Coordinator] Node 'reader_b' (PID=17456) killed by signal 9
+[Coordinator] Spawned node 'reader_b' (PID=24442, exec=./build-release/zf_dummy_sink)
+[Coordinator] Node 'reader_b' (PID=24442) killed by signal 9
+[Coordinator] Spawned node 'reader_b' (PID=30022, exec=./build-release/zf_dummy_sink)
+[Coordinator] Node 'reader_b' (PID=30022) killed by signal 9
+[Coordinator] Spawned node 'reader_b' (PID=36437, exec=./build-release/zf_dummy_sink)
+[Coordinator] Node 'reader_b' (PID=36437) killed by signal 9
+[Coordinator] Reclaimed 1 orphan slot ref(s) from dead PID=36437 ('reader_b')
+[Coordinator] Spawned node 'reader_b' (PID=43344, exec=./build-release/zf_dummy_sink)
+[Coordinator] Node 'reader_b' (PID=43344) killed by signal 9
+[Coordinator] Spawned node 'reader_b' (PID=50203, exec=./build-release/zf_dummy_sink)
+[Coordinator] Node 'reader_a' (PID=10581) killed by signal 9
+[Coordinator] Spawned node 'reader_a' (PID=55115, exec=./build-release/zf_dummy_sink)
+[Coordinator] Node 'reader_b' (PID=50203) killed by signal 9
+[Coordinator] Spawned node 'reader_b' (PID=61710, exec=./build-release/zf_dummy_sink)
+[Coordinator] Node 'reader_a' (PID=55115) killed by signal 9
+[Coordinator] Spawned node 'reader_a' (PID=66072, exec=./build-release/zf_dummy_sink)
+[Coordinator] Node 'reader_b' (PID=61710) killed by signal 9
+[Coordinator] Spawned node 'reader_b' (PID=72797, exec=./build-release/zf_dummy_sink)
+[Coordinator] Node 'reader_a' (PID=66072) killed by signal 9
+[Coordinator] Spawned node 'reader_a' (PID=79186, exec=./build-release/zf_dummy_sink)
+[Coordinator] Node 'reader_a' (PID=79186) killed by signal 9
+[Coordinator] Spawned node 'reader_a' (PID=84240, exec=./build-release/zf_dummy_sink)
+[Coordinator] Node 'reader_a' (PID=84240) killed by signal 9
+[Coordinator] Spawned node 'reader_a' (PID=90111, exec=./build-release/zf_dummy_sink)
+
+[Coordinator] Received signal 15, shutting down pipeline...
+[reader_a] Stopped: frames=502, events=0, crc_errors=0
+[dummy_source] Stopped: published=109149, dropped=0
+[reader_b] Stopped: frames=22298, events=0, crc_errors=0
+[Coordinator] Shutdown complete. All SHM and UDS resources cleaned.

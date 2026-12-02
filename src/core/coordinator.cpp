@@ -336,19 +336,9 @@ void Coordinator::shutdown_all_children() {
 }
 
 void Coordinator::cleanup_files_and_fds() noexcept {
-    if (epoll_fd_ >= 0) {
-        close(epoll_fd_);
-        epoll_fd_ = -1;
-    }
-    if (duration_timer_fd_ >= 0) {
-        close(duration_timer_fd_);
-        duration_timer_fd_ = -1;
-    }
-    if (signal_fd_ >= 0) {
-        close(signal_fd_);
-        signal_fd_ = -1;
-    }
-
+    epoll_fd_.reset();
+    duration_timer_fd_.reset();
+    signal_fd_.reset();
     for (const auto& node : nodes_) {
         for (const auto& out_ep : node.resolved_outputs) {
             unlink(out_ep.socket_path.c_str());
@@ -405,24 +395,25 @@ int Coordinator::run() {
         return 3;
     }
 
-    signal_fd_ = signalfd(-1, &mask, SFD_NONBLOCK | SFD_CLOEXEC);
-    epoll_fd_ = epoll_create1(EPOLL_CLOEXEC);
-    if (signal_fd_ < 0 || epoll_fd_ < 0) {
+    signal_fd_.reset(signalfd(-1, &mask, SFD_NONBLOCK | SFD_CLOEXEC));
+    epoll_fd_.reset(epoll_create1(EPOLL_CLOEXEC));
+    if (!signal_fd_.valid() || !epoll_fd_.valid()) {
         cleanup_files_and_fds();
         return 3;
     }
 
     struct epoll_event sig_ev {};
     sig_ev.events = EPOLLIN;
-    sig_ev.data.fd = signal_fd_;
-    if (epoll_ctl(epoll_fd_, EPOLL_CTL_ADD, signal_fd_, &sig_ev) != 0) {
+    sig_ev.data.fd = signal_fd_.get();
+    if (epoll_ctl(epoll_fd_.get(), EPOLL_CTL_ADD, signal_fd_.get(), &sig_ev) != 0) {
         cleanup_files_and_fds();
         return 3;
     }
 
     if (opts_.max_run_duration_ms > 0) {
-        duration_timer_fd_ = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
-        if (duration_timer_fd_ < 0) {
+        duration_timer_fd_.reset(
+            timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC));
+        if (!duration_timer_fd_.valid()) {
             cleanup_files_and_fds();
             return 3;
         }
@@ -430,14 +421,14 @@ int Coordinator::run() {
         its.it_value.tv_sec = static_cast<time_t>(opts_.max_run_duration_ms / 1000u);
         its.it_value.tv_nsec =
             static_cast<long>((opts_.max_run_duration_ms % 1000u) * 1000000L);
-        if (timerfd_settime(duration_timer_fd_, 0, &its, nullptr) != 0) {
+        if (timerfd_settime(duration_timer_fd_.get(), 0, &its, nullptr) != 0) {
             cleanup_files_and_fds();
             return 3;
         }
         struct epoll_event tmr_ev {};
         tmr_ev.events = EPOLLIN;
-        tmr_ev.data.fd = duration_timer_fd_;
-        if (epoll_ctl(epoll_fd_, EPOLL_CTL_ADD, duration_timer_fd_, &tmr_ev) != 0) {
+        tmr_ev.data.fd = duration_timer_fd_.get();
+        if (epoll_ctl(epoll_fd_.get(), EPOLL_CTL_ADD, duration_timer_fd_.get(), &tmr_ev) != 0) {
             cleanup_files_and_fds();
             return 3;
         }
@@ -476,7 +467,7 @@ int Coordinator::run() {
             const uint64_t remaining_ms = (remaining_ns + kNsPerMs - 1) / kNsPerMs;
             wait_ms = static_cast<int>(std::min(remaining_ms, uint64_t{kMaxEventWaitMs}));
         }
-        const int nfds = epoll_wait(epoll_fd_, events, kMaxEvents, wait_ms);
+        const int nfds = epoll_wait(epoll_fd_.get(), events, kMaxEvents, wait_ms);
         if (nfds < 0) {
             if (errno == EINTR) {
                 continue;
@@ -486,9 +477,9 @@ int Coordinator::run() {
 
         for (int i = 0; i < nfds; ++i) {
             const int fd = events[i].data.fd;
-            if (fd == signal_fd_) {
+            if (fd == signal_fd_.get()) {
                 struct signalfd_siginfo fdsi {};
-                while (read(signal_fd_, &fdsi, sizeof(fdsi)) == sizeof(fdsi)) {
+                while (read(signal_fd_.get(), &fdsi, sizeof(fdsi)) == sizeof(fdsi)) {
                     if (fdsi.ssi_signo == SIGCHLD) {
                         handle_sigchld();
                     } else if (fdsi.ssi_signo == SIGINT || fdsi.ssi_signo == SIGTERM) {
@@ -498,9 +489,9 @@ int Coordinator::run() {
                         stop_requested_.store(true, std::memory_order_release);
                     }
                 }
-            } else if (fd == duration_timer_fd_) {
+            } else if (fd == duration_timer_fd_.get()) {
                 uint64_t exp = 0;
-                while (read(duration_timer_fd_, &exp, sizeof(exp)) == sizeof(exp)) {
+                while (read(duration_timer_fd_.get(), &exp, sizeof(exp)) == sizeof(exp)) {
                 }
                 std::printf("[Coordinator] Max duration reached, initiating graceful shutdown...\n");
                 std::fflush(stdout);

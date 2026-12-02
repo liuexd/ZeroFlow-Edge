@@ -1,6 +1,7 @@
 # 构建与编译产物
 build/
 build-release/
+build-valgrind/
 cmake-build-*/
 *.o
 *.a
@@ -22,3 +23,4 @@ recordings/
 *.ppm
 *.svg
 *.perf.data*
+assets/*.mp4

@@ -29,8 +29,8 @@ bool OperatorNode::setup_signal_fd() noexcept {
         return false;
     }
 
-    signal_fd_ = signalfd(-1, &mask, SFD_NONBLOCK | SFD_CLOEXEC);
-    return signal_fd_ >= 0;
+    signal_fd_.reset(signalfd(-1, &mask, SFD_NONBLOCK | SFD_CLOEXEC));
+    return signal_fd_.valid();
 }
 
 bool OperatorNode::setup_timer_fd() noexcept {
@@ -38,8 +38,8 @@ bool OperatorNode::setup_timer_fd() noexcept {
         return true;
     }
 
-    timer_fd_ = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
-    if (timer_fd_ < 0) {
+    timer_fd_.reset(timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC));
+    if (!timer_fd_.valid()) {
         return false;
     }
 
@@ -51,27 +51,17 @@ bool OperatorNode::setup_timer_fd() noexcept {
     its.it_value.tv_sec = sec;
     its.it_value.tv_nsec = nsec;
 
-    if (timerfd_settime(timer_fd_, 0, &its, nullptr) != 0) {
-        close(timer_fd_);
-        timer_fd_ = -1;
+    if (timerfd_settime(timer_fd_.get(), 0, &its, nullptr) != 0) {
+        timer_fd_.reset();
         return false;
     }
     return true;
 }
 
 void OperatorNode::cleanup_runtime() noexcept {
-    if (epoll_fd_ >= 0) {
-        close(epoll_fd_);
-        epoll_fd_ = -1;
-    }
-    if (timer_fd_ >= 0) {
-        close(timer_fd_);
-        timer_fd_ = -1;
-    }
-    if (signal_fd_ >= 0) {
-        close(signal_fd_);
-        signal_fd_ = -1;
-    }
+    epoll_fd_.reset();
+    timer_fd_.reset();
+    signal_fd_.reset();
     fd_to_input_idx_.clear();
     input_runtimes_.clear();
     output_runtimes_.clear();
@@ -159,8 +149,8 @@ int OperatorNode::run() {
     }
 
     // 2. 创建 epoll 实例与统一信号/定时器 fd
-    epoll_fd_ = epoll_create1(EPOLL_CLOEXEC);
-    if (epoll_fd_ < 0 || !setup_signal_fd() || !setup_timer_fd()) {
+    epoll_fd_.reset(epoll_create1(EPOLL_CLOEXEC));
+    if (!epoll_fd_.valid() || !setup_signal_fd() || !setup_timer_fd()) {
         std::fprintf(stderr, "[%s] Failed to init epoll/signalfd/timerfd\n",
                      config_.node_id.c_str());
         cleanup_runtime();
@@ -171,14 +161,14 @@ int OperatorNode::run() {
         struct epoll_event ev {};
         ev.events = events;
         ev.data.fd = fd;
-        return epoll_ctl(epoll_fd_, EPOLL_CTL_ADD, fd, &ev) == 0;
+        return epoll_ctl(epoll_fd_.get(), EPOLL_CTL_ADD, fd, &ev) == 0;
     };
 
-    if (!add_epoll_fd(signal_fd_, EPOLLIN)) {
+    if (!add_epoll_fd(signal_fd_.get(), EPOLLIN)) {
         cleanup_runtime();
         return 2;
     }
-    if (timer_fd_ >= 0 && !add_epoll_fd(timer_fd_, EPOLLIN)) {
+    if (timer_fd_.valid() && !add_epoll_fd(timer_fd_.get(), EPOLLIN)) {
         cleanup_runtime();
         return 2;
     }
@@ -234,7 +224,7 @@ int OperatorNode::run() {
     struct epoll_event events[kMaxEvents];
 
     while (!stop_requested_.load(std::memory_order_acquire)) {
-        const int nfds = epoll_wait(epoll_fd_, events, kMaxEvents, 100);
+        const int nfds = epoll_wait(epoll_fd_.get(), events, kMaxEvents, 100);
         if (nfds < 0) {
             if (errno == EINTR) {
                 continue;
@@ -245,17 +235,17 @@ int OperatorNode::run() {
         for (int i = 0; i < nfds; ++i) {
             const int ready_fd = events[i].data.fd;
 
-            if (ready_fd == signal_fd_) {
+            if (ready_fd == signal_fd_.get()) {
                 struct signalfd_siginfo fdsi {};
-                while (read(signal_fd_, &fdsi, sizeof(fdsi)) == sizeof(fdsi)) {
+                while (read(signal_fd_.get(), &fdsi, sizeof(fdsi)) == sizeof(fdsi)) {
                 }
                 stop_requested_.store(true, std::memory_order_release);
                 break;
             }
 
-            if (ready_fd == timer_fd_) {
+            if (ready_fd == timer_fd_.get()) {
                 uint64_t expirations = 0;
-                while (read(timer_fd_, &expirations, sizeof(expirations)) == sizeof(expirations)) {
+                while (read(timer_fd_.get(), &expirations, sizeof(expirations)) == sizeof(expirations)) {
                 }
                 on_timer();
                 continue;
@@ -277,7 +267,7 @@ int OperatorNode::run() {
                         break;
                     } else {
                         // 上游关闭或异常，摘除该 fd 防止 epoll 水平触发死循环
-                        epoll_ctl(epoll_fd_, EPOLL_CTL_DEL, ready_fd, nullptr);
+                        epoll_ctl(epoll_fd_.get(), EPOLL_CTL_DEL, ready_fd, nullptr);
                         fd_to_input_idx_.erase(ready_fd);
                         in_rt.sub_port->close_fd();
                         break;
