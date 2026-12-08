@@ -24,3 +24,4 @@ recordings/
 *.svg
 *.perf.data*
 assets/*.mp4
+records/

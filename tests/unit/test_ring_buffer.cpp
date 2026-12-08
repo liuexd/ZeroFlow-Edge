@@ -1,0 +1,147 @@
+#include <cstdint>
+#include <cstring>
+#include <gtest/gtest.h>
+#include <vector>
+
+#include "encoded_ring_buffer.hpp"
+#include "h264_encoder.hpp"
+
+using namespace zeroflow::nodes;
+
+namespace {
+
+AVPacket* make_mock_packet(int64_t pts, bool is_keyframe, int payload_bytes = 256) {
+    AVPacket* pkt = av_packet_alloc();
+    if (pkt == nullptr) {
+        return nullptr;
+    }
+    if (av_new_packet(pkt, payload_bytes) < 0) {
+        av_packet_free(&pkt);
+        return nullptr;
+    }
+    std::memset(pkt->data, static_cast<int>(pts & 0xFF), static_cast<std::size_t>(payload_bytes));
+    pkt->pts = pts;
+    pkt->dts = pts;
+    pkt->duration = 1;
+    pkt->flags = is_keyframe ? AV_PKT_FLAG_KEY : 0;
+    return pkt;
+}
+
+}  // namespace
+
+TEST(RingBufferTest, Push300PacketsExtractsFiveSecondsAlignedToIdrWithZeroLeak) {
+    EncodedRingBuffer ring(210, AVRational{1, 30});
+
+    for (int64_t pts = 0; pts < 300; ++pts) {
+        const bool is_key = (pts % 30 == 0);
+        AVPacket* pkt = make_mock_packet(pts, is_key, 256);
+        ASSERT_NE(pkt, nullptr);
+        EXPECT_TRUE(ring.push(pkt));
+        av_packet_free(&pkt);
+    }
+
+    // 环形缓冲容量上限 210，应精准保留 pts 90..299
+    EXPECT_EQ(ring.size(), 210u);
+    EXPECT_EQ(ring.total_bytes(), 210u * 256u);
+
+    // 最新 pts=299，回溯 5.0 秒(150 帧) 到 pts=149，继续前探对齐到 IDR pts=120
+    auto extracted = ring.extract_pre_event_packets(5.0);
+    ASSERT_FALSE(extracted.empty());
+    EXPECT_NE(extracted.front()->flags & AV_PKT_FLAG_KEY, 0);
+    EXPECT_EQ(extracted.front()->pts, 120);
+    EXPECT_EQ(extracted.back()->pts, 299);
+    EXPECT_EQ(extracted.size(), 180u);
+
+    for (std::size_t i = 0; i < extracted.size(); ++i) {
+        EXPECT_EQ(extracted[i]->pts, 120 + static_cast<int64_t>(i));
+        EXPECT_EQ(extracted[i]->dts, extracted[i]->pts);
+    }
+
+    EncodedRingBuffer::free_packets(extracted);
+    EXPECT_TRUE(extracted.empty());
+}
+
+TEST(RingBufferTest, NeverReturnsSliceStartingWithPFrameOnShortOrPrefixlessBuffer) {
+    EncodedRingBuffer ring(210, AVRational{1, 30});
+
+    // 模拟前 15 帧没有关键帧，直到 pts=30 才出现首个 IDR
+    for (int64_t pts = 15; pts < 45; ++pts) {
+        AVPacket* pkt = make_mock_packet(pts, pts == 30, 128);
+        ASSERT_NE(pkt, nullptr);
+        ASSERT_TRUE(ring.push(pkt));
+        av_packet_free(&pkt);
+    }
+
+    auto extracted = ring.extract_pre_event_packets(5.0);
+    ASSERT_EQ(extracted.size(), 15u);
+    EXPECT_NE(extracted.front()->flags & AV_PKT_FLAG_KEY, 0);
+    EXPECT_EQ(extracted.front()->pts, 30);
+    EXPECT_EQ(extracted.back()->pts, 44);
+
+    EncodedRingBuffer::free_packets(extracted);
+}
+
+TEST(RingBufferTest, H264EncoderZeroLatencyIdrStreamIntegratesWithRingBuffer) {
+    H264EncoderConfig cfg;
+    cfg.width = 640;
+    cfg.height = 360;
+    cfg.fps = 30;
+    cfg.bit_rate = 1500000;
+    cfg.gop_size = 30;
+    cfg.max_b_frames = 0;
+    cfg.thread_count = 2;
+    cfg.global_header = true;
+
+    H264Encoder encoder;
+    ASSERT_TRUE(encoder.init(cfg));
+    ASSERT_NE(encoder.codec_ctx(), nullptr);
+    // 验证 GLOBAL_HEADER 已正确生成 SPS/PPS extradata（供 Day 13 MP4 封装使用）
+    EXPECT_GT(encoder.codec_ctx()->extradata_size, 0);
+
+    EncodedRingBuffer ring(210, encoder.time_base());
+    std::vector<uint8_t> bgr(static_cast<std::size_t>(cfg.width * cfg.height * 3), 0);
+
+    uint64_t encoded_pkts = 0;
+    uint64_t keyframe_cnt = 0;
+    int64_t prev_pts = -1;
+
+    for (int64_t i = 0; i < 180; ++i) {
+        // 填充轻微变化的画面像素，避免编码器过度跳过宏块
+        std::memset(bgr.data(), static_cast<int>((i * 7) & 0xFF), bgr.size());
+        const bool ok = encoder.encode_bgr24(
+            bgr.data(), cfg.width, cfg.height, i, [&](const AVPacket* pkt) {
+                ++encoded_pkts;
+                EXPECT_EQ(pkt->pts, pkt->dts);
+                EXPECT_GT(pkt->pts, prev_pts);
+                prev_pts = pkt->pts;
+                if ((pkt->flags & AV_PKT_FLAG_KEY) != 0) {
+                    ++keyframe_cnt;
+                }
+                EXPECT_TRUE(ring.push(pkt));
+            });
+        ASSERT_TRUE(ok);
+    }
+
+    ASSERT_TRUE(encoder.flush([&](const AVPacket* pkt) {
+        ++encoded_pkts;
+        EXPECT_TRUE(ring.push(pkt));
+    }));
+
+    EXPECT_EQ(encoded_pkts, 180u);
+    EXPECT_GE(keyframe_cnt, 6u);  // 180 帧 / gop 30 = 6 个 IDR
+
+    auto slice = ring.extract_pre_event_packets(5.0);
+    ASSERT_FALSE(slice.empty());
+    EXPECT_NE(slice.front()->flags & AV_PKT_FLAG_KEY, 0);
+    EXPECT_GE(slice.size(), 150u);
+
+    std::printf("[Day12 Audit] encoded=%" PRIu64 " pkts | keyframes=%" PRIu64
+                " | ring_bytes=%zu | extracted=%zu pkts (first_pts=%lld, is_idr=1)\n",
+                encoded_pkts,
+                keyframe_cnt,
+                ring.total_bytes(),
+                slice.size(),
+                static_cast<long long>(slice.front()->pts));
+
+    EncodedRingBuffer::free_packets(slice);
+}

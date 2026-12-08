@@ -211,7 +211,7 @@ if(PkgConfig_FOUND)
 endif()
 
 if(FFMPEG_FOUND)
-    message(STATUS "ZeroFlow-Edge: FFmpeg FOUND -> building zf_capture_node")
+    message(STATUS "ZeroFlow-Edge: FFmpeg FOUND -> building media nodes")
     add_executable(zf_capture_node
         nodes/capture_node/ffmpeg_file_backend.cpp
         nodes/capture_node/zf_capture_main.cpp
@@ -220,6 +220,40 @@ if(FFMPEG_FOUND)
         zeroflow_core
         PkgConfig::FFMPEG
     )
+
+# Day 12-13: H.264 零延迟编码、5 秒 IDR 环形预录、无损 MP4 与 RTSP 断网隔离库
+    add_library(zeroflow_stream_record_lib STATIC
+        nodes/stream_record_node/encoded_ring_buffer.cpp
+        nodes/stream_record_node/h264_encoder.cpp
+        nodes/stream_record_node/mp4_event_muxer.cpp
+        nodes/stream_record_node/rtsp_pusher.cpp
+    )
+    target_include_directories(zeroflow_stream_record_lib PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/nodes/stream_record_node
+    )
+    target_link_libraries(zeroflow_stream_record_lib PUBLIC
+        PkgConfig::FFMPEG
+        pthread
+    )
+
+    add_executable(zf_stream_record_node
+        nodes/stream_record_node/zf_stream_record_main.cpp
+    )
+    target_link_libraries(zf_stream_record_node PRIVATE
+        zeroflow_core
+        zeroflow_stream_record_lib
+    )
+
+    if(ZEROFLOW_BUILD_TESTS)
+        add_executable(test_ring_buffer
+            tests/unit/test_ring_buffer.cpp
+        )
+        target_link_libraries(test_ring_buffer PRIVATE
+            zeroflow_stream_record_lib
+            GTest::gtest_main
+        )
+        add_test(NAME RingBufferTest COMMAND test_ring_buffer)
+    endif()
 else()
     message(STATUS "ZeroFlow-Edge: FFmpeg dev libs NOT found -> skipping media nodes")
 endif()
