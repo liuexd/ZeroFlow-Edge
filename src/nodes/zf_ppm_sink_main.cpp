@@ -35,11 +35,15 @@ protected:
         }
 
         if (!saved_ && !output_ppm_path_.empty() && received_frames_ == save_frame_idx_) {
+            const PixelFormat fmt = unpack_pixel_format(desc.height_and_fmt);
             const uint32_t width = desc.width;
+            const uint32_t desc_height = unpack_height(desc.height_and_fmt);
             const std::size_t row_bytes = static_cast<std::size_t>(width) * 3u;
-            if (width > 0 && row_bytes > 0 && (slot.size() % row_bytes) == 0) {
+            if (fmt == PixelFormat::kBgr24 &&
+                width > 0 && row_bytes > 0 && (slot.size() % row_bytes) == 0) {
                 const uint32_t height = static_cast<uint32_t>(slot.size() / row_bytes);
-                if (write_bgr24_as_ppm(output_ppm_path_, slot.data(), width, height)) {
+                if ((desc_height == 0 || (height & 0x0FFFu) == desc_height) &&
+                    write_bgr24_as_ppm(output_ppm_path_, slot.data(), width, height)) {
                     saved_ = true;
                     std::printf("[%s] Saved sample frame #%" PRIu64 " (%ux%u BGR24 -> RGB PPM) to '%s'\n",
                                 config().node_id.c_str(),

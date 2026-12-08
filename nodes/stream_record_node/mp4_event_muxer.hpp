@@ -6,7 +6,7 @@
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
-#include <libavutil//rational.h>
+#include <libavutil/rational.h>
 }
 
 namespace zeroflow::nodes {
@@ -18,18 +18,18 @@ public:
 
     Mp4EventMuxer(const Mp4EventMuxer&) = delete;
     Mp4EventMuxer& operator=(const Mp4EventMuxer&) = delete;
-    
+
     [[nodiscard]] bool open(const std::string& final_path,
                             const AVCodecContext* enc_ctx,
                             AVRational src_time_base);
-    
+
     [[nodiscard]] bool write_packet(const AVPacket* in_pkt);
 
     bool close(bool commit = true) noexcept;
 
-    [[nodiscard]] bool is_open() const noexcept {return fmt_ctx_ != nullptr;}
-    [[nodiscard]] uint64_t written_packets() const noexcept {return written_packets_;}
-    [[nodiscard]] const std::string& final_path() const noexcept {return final_path_;}
+    [[nodiscard]] bool is_open() const noexcept { return fmt_ctx_ != nullptr; }
+    [[nodiscard]] uint64_t written_packets() const noexcept { return written_packets_; }
+    [[nodiscard]] const std::string& final_path() const noexcept { return final_path_; }
 
 private:
     std::string final_path_;
@@ -46,4 +46,4 @@ private:
     uint64_t written_packets_{0};
 };
 
-}  //namespace zeroflow::nodes
+}  // namespace zeroflow::nodes

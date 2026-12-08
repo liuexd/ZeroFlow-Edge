@@ -1,7 +1,9 @@
 #include <cinttypes>
+#include <cmath>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <filesystem>
 #include <string>
 
@@ -37,24 +39,39 @@ struct StreamRecordParams {
     uint32_t rtsp_timeout_ms{1500};
 };
 
+std::size_t compute_ring_capacity(const StreamRecordParams& p) noexcept {
+    const int safe_fps = p.fps > 0 ? p.fps : 30;
+    const double safe_pre = p.pre_sec >= 0.0 ? p.pre_sec : 0.0;
+    const double raw = std::ceil(static_cast<double>(safe_fps) * (safe_pre + 2.0));
+    return (raw >= 1.0) ? static_cast<std::size_t>(raw) : 1u;
+}
+
 class StreamRecordNode final : public OperatorNode {
 public:
     StreamRecordNode(NodeRuntimeConfig cfg, StreamRecordParams params)
         : OperatorNode(std::move(cfg)),
           params_(std::move(params)),
-          ring_(static_cast<std::size_t>(params_.fps * (params_.pre_sec + 2.0)),
-                AVRational{1, params_.fps}) {}
+          ring_(compute_ring_capacity(params_),
+                AVRational{1, params_.fps > 0 ? params_.fps : 30}) {}
 
 protected:
     void on_input(const std::string& /*local_port*/,
                   const SlotDescriptor& desc,
                   ReadOnlySlot slot) override {
+        const PixelFormat fmt = unpack_pixel_format(desc.height_and_fmt);
+        if (fmt != PixelFormat::kBgr24) {
+            return;
+        }
         const uint32_t width = desc.width;
+        const uint32_t desc_height = unpack_height(desc.height_and_fmt);
         const std::size_t row_bytes = static_cast<std::size_t>(width) * 3u;
         if (width == 0 || row_bytes == 0 || (slot.size() % row_bytes) != 0) {
             return;
         }
         const uint32_t height = static_cast<uint32_t>(slot.size() / row_bytes);
+        if (desc_height != 0 && (height & 0x0FFFu) != desc_height) {
+            return;
+        }
 
         if (!encoder_ready_) {
             if (!lazy_init_pipeline(static_cast<int>(width), static_cast<int>(height))) {
@@ -204,7 +221,6 @@ private:
                 finalize_event_recording();
             }
         } else if (g_event_trigger != 0) {
-            g_event_trigger = 0;
             start_event_recording(pkt->pts);
         }
     }
@@ -212,10 +228,12 @@ private:
     void start_event_recording(int64_t trigger_pts) {
         auto pre_packets = ring_.extract_pre_event_packets(params_.pre_sec);
         if (pre_packets.empty()) {
-            std::fprintf(stderr, "[%s] Skip trigger: ring buffer has no IDR keyframe yet\n",
+            // 环形缓冲尚无 IDR 关键帧时保留 g_event_trigger，待首个 IDR 入队后立即触发
+            std::fprintf(stderr, "[%s] Defer trigger: ring buffer has no IDR keyframe yet\n",
                          config().node_id.c_str());
             return;
         }
+        g_event_trigger = 0;
 
         ++event_counter_;
         const std::string out_path =
@@ -244,7 +262,7 @@ private:
         }
 
         const int64_t post_frames =
-            static_cast<int64_t>(params_.post_sec * static_cast<double>(params_.fps));
+            static_cast<int64_t>(std::llround(params_.post_sec * static_cast<double>(params_.fps)));
         record_end_pts_ = trigger_pts + post_frames;
         recording_active_ = true;
 
@@ -257,6 +275,10 @@ private:
                     first_pre_pts,
                     record_end_pts_);
         std::fflush(stdout);
+
+        if (trigger_pts >= record_end_pts_) {
+            finalize_event_recording();
+        }
     }
 
     void finalize_event_recording() {
@@ -308,32 +330,49 @@ int main(int argc, char* argv[]) {
     }
 
     StreamRecordParams params;
-    if (auto it = cli.params.find("fps"); it != cli.params.end()) {
-        params.fps = std::stoi(it->second);
+    try {
+        if (auto it = cli.params.find("fps"); it != cli.params.end()) {
+            params.fps = std::stoi(it->second);
+        }
+        if (auto it = cli.params.find("bitrate_kbps"); it != cli.params.end()) {
+            params.bit_rate = static_cast<int64_t>(std::stoll(it->second)) * 1000;
+        }
+        if (auto it = cli.params.find("threads"); it != cli.params.end()) {
+            params.thread_count = std::stoi(it->second);
+        }
+        if (auto it = cli.params.find("pre_sec"); it != cli.params.end()) {
+            params.pre_sec = std::stod(it->second);
+        }
+        if (auto it = cli.params.find("post_sec"); it != cli.params.end()) {
+            params.post_sec = std::stod(it->second);
+        }
+        if (auto it = cli.params.find("auto_trigger_sec"); it != cli.params.end()) {
+            params.auto_trigger_sec = std::stod(it->second);
+        }
+        if (auto it = cli.params.find("record_dir"); it != cli.params.end()) {
+            params.record_dir = it->second;
+        }
+        if (auto it = cli.params.find("rtsp_url"); it != cli.params.end()) {
+            params.rtsp_url = it->second;
+        }
+        if (auto it = cli.params.find("rtsp_timeout_ms"); it != cli.params.end()) {
+            params.rtsp_timeout_ms = static_cast<uint32_t>(std::stoul(it->second));
+        }
+    } catch (const std::exception& ex) {
+        std::fprintf(stderr, "[zf_stream_record_node] Invalid parameter format: %s\n", ex.what());
+        return 1;
     }
-    if (auto it = cli.params.find("bitrate_kbps"); it != cli.params.end()) {
-        params.bit_rate = static_cast<int64_t>(std::stoll(it->second)) * 1000;
-    }
-    if (auto it = cli.params.find("threads"); it != cli.params.end()) {
-        params.thread_count = std::stoi(it->second);
-    }
-    if (auto it = cli.params.find("pre_sec"); it != cli.params.end()) {
-        params.pre_sec = std::stod(it->second);
-    }
-    if (auto it = cli.params.find("post_sec"); it != cli.params.end()) {
-        params.post_sec = std::stod(it->second);
-    }
-    if (auto it = cli.params.find("auto_trigger_sec"); it != cli.params.end()) {
-        params.auto_trigger_sec = std::stod(it->second);
-    }
-    if (auto it = cli.params.find("record_dir"); it != cli.params.end()) {
-        params.record_dir = it->second;
-    }
-    if (auto it = cli.params.find("rtsp_url"); it != cli.params.end()) {
-        params.rtsp_url = it->second;
-    }
-    if (auto it = cli.params.find("rtsp_timeout_ms"); it != cli.params.end()) {
-        params.rtsp_timeout_ms = static_cast<uint32_t>(std::stoul(it->second));
+
+    if (params.fps <= 0 || params.bit_rate <= 0 || params.thread_count < 0 ||
+        params.pre_sec < 0.0 || params.post_sec < 0.0 || params.auto_trigger_sec < 0.0) {
+        std::fprintf(stderr,
+                     "[zf_stream_record_node] Invalid parameter range (fps=%d, bitrate=%lld, threads=%d, pre=%.2f, post=%.2f)\n",
+                     params.fps,
+                     static_cast<long long>(params.bit_rate),
+                     params.thread_count,
+                     params.pre_sec,
+                     params.post_sec);
+        return 1;
     }
 
     // 使用 SA_RESTART 安装 SIGUSR1，保证运行时触发录像不打断 OperatorNode 的 epoll_wait

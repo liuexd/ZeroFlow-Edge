@@ -1,5 +1,9 @@
 #include "encoded_ring_buffer.hpp"
 
+extern "C" {
+#include <libavutil/avutil.h>
+}
+
 #include <cmath>
 #include <optional>
 
@@ -59,21 +63,28 @@ std::vector<AVPacket*> EncodedRingBuffer::extract_pre_event_packets(
     }
 
     const int64_t newest_pts = buffer_.back()->pts;
-    const double sec_per_tick = av_q2d(time_base_);
+    const double sec_per_tick =
+        (time_base_.num > 0 && time_base_.den > 0) ? av_q2d(time_base_) : 0.0;
     const int64_t required_ticks =
         (min_sec > 0.0 && sec_per_tick > 0.0)
             ? static_cast<int64_t>(std::llround(min_sec / sec_per_tick))
             : 0;
-    const int64_t target_pts = newest_pts - required_ticks;
 
-    // 1. 从队尾向前回溯，定位到恰好满足 >= min_sec 的切割点
     std::size_t cut_idx = 0;
-    for (std::size_t i = buffer_.size(); i > 0; --i) {
-        const std::size_t idx = i - 1;
-        if (buffer_[idx]->pts <= target_pts) {
-            cut_idx = idx;
-            break;
+    if (newest_pts != AV_NOPTS_VALUE) {
+        // 1. 从队尾向前回溯，定位到恰好满足 >= min_sec 的切割点（无有符号下溢）
+        for (std::size_t i = buffer_.size(); i > 0; --i) {
+            const std::size_t idx = i - 1;
+            const int64_t pkt_pts = buffer_[idx]->pts;
+            if (pkt_pts != AV_NOPTS_VALUE &&
+                pkt_pts <= newest_pts &&
+                (newest_pts - pkt_pts) >= required_ticks) {
+                cut_idx = idx;
+                break;
+            }
         }
+    } else if (required_ticks > 0 && buffer_.size() > static_cast<std::size_t>(required_ticks)) {
+        cut_idx = buffer_.size() - 1u - static_cast<std::size_t>(required_ticks);
     }
 
     // 2. 从切割点继续向前探查，寻找最近的 IDR 关键帧 (AV_PKT_FLAG_KEY)

@@ -19,7 +19,7 @@ namespace zeroflow::nodes {
 
 struct RtspPusherConfig {
     std::string rtsp_url;
-    std::size_t max_queue_size{30};      // 最多缓存 1 秒包，满则 Drop-Newest
+    std::size_t max_queue_size{30};      // 最多缓存 1 秒包，满则 Drop-Newest 并等待下一个 IDR
     uint32_t io_timeout_ms{1500};        // AVIOInterruptCB 单次 I/O 超时上限
     uint32_t reconnect_interval_ms{2000};
 };
@@ -75,7 +75,7 @@ private:
     std::mutex mu_;
     std::condition_variable cv_;
     std::deque<AVPacket*> queue_;
-    bool wait_for_idr_after_drop_{false};
+    bool drop_until_idr_{false};
 
     std::atomic<bool> running_{false};
     std::atomic<bool> stop_requested_{false};

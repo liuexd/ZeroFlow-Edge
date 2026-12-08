@@ -1,6 +1,7 @@
 #include "rtsp_pusher.hpp"
 
 extern "C" {
+#include <libavutil/avutil.h>
 #include <libavutil/dict.h>
 #include <libavutil/error.h>
 }
@@ -31,14 +32,14 @@ uint64_t RtspPusher::steady_now_ns() noexcept {
 
 int RtspPusher::avio_interrupt_cb(void* opaque) noexcept {
     auto* self = static_cast<RtspPusher*>(opaque);
-    if(self == nullptr) {
+    if (self == nullptr) {
         return 1;
     }
-    if(self->stop_requested_.load(std::memory_order_acquire)) {
+    if (self->stop_requested_.load(std::memory_order_acquire)) {
         return 1;
     }
     const uint64_t deadline = self->io_deadline_ns_.load(std::memory_order_acquire);
-    if(deadline != 0 && steady_now_ns() > deadline) {
+    if (deadline != 0 && steady_now_ns() > deadline) {
         return 1;
     }
     return 0;
@@ -54,47 +55,52 @@ void RtspPusher::disarm_io_deadline() noexcept {
     io_deadline_ns_.store(0, std::memory_order_release);
 }
 
-bool RtspPusher::start(const RtspPusherConfig& cfg, const AVCodecContext *enc_ctx, AVRational src_time_base) {
+bool RtspPusher::start(const RtspPusherConfig& cfg,
+                       const AVCodecContext* enc_ctx,
+                       AVRational src_time_base) {
     stop();
 
-    if(cfg.rtsp_url.empty() || enc_ctx == nullptr) {
+    if (cfg.rtsp_url.empty() || enc_ctx == nullptr) {
         return false;
     }
 
     avformat_network_init();
 
     codecpar_ = avcodec_parameters_alloc();
-    if(codecpar_ == nullptr) {
+    if (codecpar_ == nullptr) {
         return false;
     }
-    if(avcodec_parameters_from_context(codecpar_, enc_ctx) < 0) {
+    if (avcodec_parameters_from_context(codecpar_, enc_ctx) < 0) {
         avcodec_parameters_free(&codecpar_);
         return false;
     }
     codecpar_->codec_tag = 0;
-    
+
     cfg_ = cfg;
-    if(cfg_.max_queue_size == 0) {
+    if (cfg_.max_queue_size == 0) {
         cfg_.max_queue_size = 30;
     }
     src_time_base_ = src_time_base;
 
+    {
+        std::lock_guard<std::mutex> lock(mu_);
+        drop_until_idr_ = false;
+    }
     stop_requested_.store(false, std::memory_order_release);
     connected_.store(false, std::memory_order_release);
     io_deadline_ns_.store(0, std::memory_order_release);
     sent_packets_.store(0, std::memory_order_relaxed);
     dropped_packets_.store(0, std::memory_order_relaxed);
     reconnect_count_.store(0, std::memory_order_relaxed);
-    wait_for_idr_after_drop_ = false;
     running_.store(true, std::memory_order_release);
 
-    worker_ =std::thread(&RtspPusher::worker_loop, this);
+    worker_ = std::thread(&RtspPusher::worker_loop, this);
     return true;
 }
 
 void RtspPusher::stop() noexcept {
-    if(!running_.exchange(false, std::memory_order_acq_rel)) {
-        if(codecpar_ != nullptr) {
+    if (!running_.exchange(false, std::memory_order_acq_rel)) {
+        if (codecpar_ != nullptr) {
             avcodec_parameters_free(&codecpar_);
         }
         return;
@@ -102,39 +108,49 @@ void RtspPusher::stop() noexcept {
 
     stop_requested_.store(true, std::memory_order_release);
     cv_.notify_all();
-    if(worker_.joinable()) {
+    if (worker_.joinable()) {
         worker_.join();
     }
 
     {
         std::lock_guard<std::mutex> lock(mu_);
-        while(!queue_.empty()) {
+        while (!queue_.empty()) {
             AVPacket* pkt = queue_.front();
             queue_.pop_front();
             av_packet_free(&pkt);
         }
+        drop_until_idr_ = false;
     }
-    if(codecpar_ != nullptr) {
+    if (codecpar_ != nullptr) {
         avcodec_parameters_free(&codecpar_);
     }
     connected_.store(false, std::memory_order_release);
 }
 
 bool RtspPusher::enqueue(const AVPacket* pkt) noexcept {
-    if(!running_.load(std::memory_order_acquire) ||  pkt == nullptr) {
+    if (!running_.load(std::memory_order_acquire) || pkt == nullptr) {
         return false;
     }
 
     {
         std::lock_guard<std::mutex> lock(mu_);
-        if(queue_.size() >= cfg_.max_queue_size) {
+        if (queue_.size() >= cfg_.max_queue_size) {
             dropped_packets_.fetch_add(1, std::memory_order_relaxed);
-            wait_for_idr_after_drop_ = true;
+            drop_until_idr_ = true;
             return false;
         }
+        // 发生过队尾丢包后，入队侧直接丢弃后续非 IDR P 帧，避免队列尾部出现参考帧断裂
+        if (drop_until_idr_) {
+            if ((pkt->flags & AV_PKT_FLAG_KEY) == 0) {
+                dropped_packets_.fetch_add(1, std::memory_order_relaxed);
+                return false;
+            }
+            drop_until_idr_ = false;
+        }
         AVPacket* cloned = av_packet_clone(pkt);
-        if(cloned == nullptr) {
+        if (cloned == nullptr) {
             dropped_packets_.fetch_add(1, std::memory_order_relaxed);
+            drop_until_idr_ = true;
             return false;
         }
         queue_.push_back(cloned);
@@ -211,43 +227,36 @@ void RtspPusher::worker_loop() {
     int64_t base_pts = 0;
     int64_t last_rel_pts = -1;
 
-    while(!stop_requested_.load(std::memory_order_acquire)) {
+    while (!stop_requested_.load(std::memory_order_acquire)) {
         AVPacket* pkt = nullptr;
-        bool queue_had_drop = false;
 
         {
             std::unique_lock<std::mutex> lock(mu_);
             cv_.wait(lock, [this]() {
                 return stop_requested_.load(std::memory_order_acquire) || !queue_.empty();
             });
-            if(stop_requested_.load(std::memory_order_acquire)) {
+            if (stop_requested_.load(std::memory_order_acquire)) {
                 break;
             }
             pkt = queue_.front();
             queue_.pop_front();
-            if(wait_for_idr_after_drop_) {
-                queue_had_drop = true;
-                wait_for_idr_after_drop_ = false;
-            }
         }
 
-        if(queue_had_drop) {
-            wait_for_idr = true;
-        }
-
-        if(fmt_ctx_ == nullptr) {
+        if (fmt_ctx_ == nullptr) {
             const uint64_t now = steady_now_ns();
-            if(now < next_reconnect_ns) {
+            if (now < next_reconnect_ns) {
                 av_packet_free(&pkt);
-                dropped_packets_.fetch_add(1,std::memory_order_relaxed);
+                dropped_packets_.fetch_add(1, std::memory_order_relaxed);
                 continue;
             }
 
-            if(!open_connection()) {
-                reconnect_count_.fetch_add(1,std::memory_order_relaxed);
-                next_reconnect_ns = steady_now_ns() + static_cast<uint64_t>(cfg_.reconnect_interval_ms) *1000000ULL;
+            if (!open_connection()) {
+                reconnect_count_.fetch_add(1, std::memory_order_relaxed);
+                next_reconnect_ns =
+                    steady_now_ns() +
+                    static_cast<uint64_t>(cfg_.reconnect_interval_ms) * 1000000ULL;
                 av_packet_free(&pkt);
-                dropped_packets_.fetch_add(1,std::memory_order_relaxed);
+                dropped_packets_.fetch_add(1, std::memory_order_relaxed);
                 continue;
             }
 
@@ -257,25 +266,30 @@ void RtspPusher::worker_loop() {
             last_rel_pts = -1;
         }
 
-        if(wait_for_idr) {
-            if((pkt->flags & AV_PKT_FLAG_KEY) == 0) {
+        if (wait_for_idr) {
+            if ((pkt->flags & AV_PKT_FLAG_KEY) == 0) {
                 av_packet_free(&pkt);
-                dropped_packets_.fetch_add(1,std::memory_order_relaxed);
+                dropped_packets_.fetch_add(1, std::memory_order_relaxed);
                 continue;
             }
             wait_for_idr = false;
         }
 
-        if(!has_base_pts) {
-            base_pts =  pkt->pts;
+        const int64_t pkt_pts =
+            (pkt->pts != AV_NOPTS_VALUE)
+                ? pkt->pts
+                : (has_base_pts ? (base_pts + last_rel_pts + 1) : 0);
+
+        if (!has_base_pts) {
+            base_pts = pkt_pts;
             has_base_pts = true;
         }
 
-        int64_t rel_pts = pkt->pts - base_pts;
-        if(rel_pts < 0) {
+        int64_t rel_pts = pkt_pts - base_pts;
+        if (rel_pts < 0) {
             rel_pts = 0;
         }
-        if(last_rel_pts >= 0 && rel_pts < last_rel_pts) {
+        if (last_rel_pts >= 0 && rel_pts <= last_rel_pts) {
             rel_pts = last_rel_pts + 1;
         }
         last_rel_pts = rel_pts;
@@ -288,11 +302,11 @@ void RtspPusher::worker_loop() {
         av_packet_rescale_ts(pkt, src_time_base_, stream_->time_base);
 
         arm_io_deadline();
-        const int ret = av_interleaved_write_frame(fmt_ctx_,pkt);
+        const int ret = av_interleaved_write_frame(fmt_ctx_, pkt);
         disarm_io_deadline();
         av_packet_free(&pkt);
 
-        if(ret < 0) {
+        if (ret < 0) {
             std::fprintf(stderr, "[RtspPusher] Write failed (%s), switching to reconnect backoff\n",
                          av_err_string(ret).c_str());
             close_connection(false);
@@ -310,4 +324,4 @@ void RtspPusher::worker_loop() {
     close_connection(fmt_ctx_ != nullptr && !stop_requested_.load(std::memory_order_relaxed));
 }
 
-}  //namespace zeroflow::nodes
+}  // namespace zeroflow::nodes
